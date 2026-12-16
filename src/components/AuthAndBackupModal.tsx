@@ -1,3 +1,4 @@
+
 import React, { useRef, useState } from 'react';
 import {
   CloudUpload,
@@ -48,22 +49,25 @@ export const LoginModal: React.FC<LoginModalProps> = ({
 }) => {
   const [password, setPassword] = useState('');
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
 
   if (!open) return null;
 
-  const [busy, setBusy] = useState(false);
   const doLogin = async (asAdmin: boolean) => {
     setBusy(true);
     const matched = await onLogin(password, asAdmin);
     setBusy(false);
+
     if (!matched) {
       setErr('Mật khẩu không đúng. Vui lòng kiểm tra lại.');
       return;
     }
+
     setPassword('');
     setErr('');
     onClose();
   };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     void doLogin(false);
@@ -226,6 +230,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
   const [replaceAllMode, setReplaceAllMode] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [busy, setBusy] = useState(false);
+
   // Màn hình So sánh trước khi nhập (mục 2): hủy = không ghi gì.
   const [compareState, setCompareState] = useState<{
     current: Member[];
@@ -249,17 +254,21 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     const fileName = finalReasons
       ? `gia-pha-mau-ban-cuoi-${stamp}.csv`
       : `gia-pha-mau-${stamp}.csv`;
+
     // Bản cuối: ghi lý do từng người chưa xác nhận vào nhật ký trước.
     if (finalReasons && onLogFinalExportReasons) {
       await onLogFinalExportReasons(finalReasons);
     }
+
     triggerFileDownload(serializeMembersCsv(members), fileName, 'text/csv;charset=utf-8;');
 
     // Kèm thay đổi kể từ lần xuất trước (member_changes) + toàn bộ nhật ký.
     let changesCount = 0;
     const extras: string[] = [];
+
     try {
       const lastExportAt = getLastExportAt ? await getLastExportAt() : null;
+
       if (fetchChangesSince) {
         const since = await fetchChangesSince(lastExportAt);
         if (since.available) {
@@ -274,6 +283,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
           );
         }
       }
+
       if (fetchAllMemberChanges) {
         const res = await fetchAllMemberChanges();
         if (res.available) {
@@ -288,6 +298,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     } catch {
       // Nhật ký chưa đọc được: CSV thành viên đã xuất xong, không chặn.
     }
+
     if (recordExport) {
       await recordExport({
         fileName,
@@ -303,6 +314,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
           : undefined,
       });
     }
+
     setStatusMsg(
       `✅ Đã xuất ${finalReasons ? 'bản cuối ' : ''}${members.length} thành viên ra ${fileName} (23 cột, UTF-8 BOM). ${extras.join(' ')}`.trim(),
     );
@@ -328,14 +340,18 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
 
     setBusy(true);
     setStatusMsg('');
+
     try {
       const text = await file.text();
+
       // File cũ chưa có cột id_me: giữ nguyên gán mẹ hiện tại theo ID,
       // tránh nhập file 22 cột làm mất thông tin mẹ đã gán.
       const preserveMothers = (imported: Member[], keepCurrentMothers = true): Member[] => {
         const currentById = new Map(members.map((m) => [m.id, m]));
+
         return imported.map((m) => {
           const cur = currentById.get(m.id);
+
           return {
             ...m,
             // File có cột id_me thì tôn trọng file; file cũ mới giữ mẹ hiện tại.
@@ -348,18 +364,23 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
           };
         });
       };
+
       let parsed: Member[];
       let label: string;
+
       if (format === 'csv') {
         const { members: parsedRaw, errors, hasIdMeColumn } = parseCSVToMembers(text);
+
         if (parsedRaw.length === 0) {
           throw new Error(errors[0] || 'File CSV không có dòng dữ liệu hợp lệ.');
         }
+
         parsed = preserveMothers(parsedRaw, !hasIdMeColumn);
         label = `Nhập file CSV "${file.name}" (${parsed.length} thành viên)${hasIdMeColumn ? '' : ' — file cũ 22 cột, giữ nguyên thông tin mẹ'}`;
       } else {
         const { members: parsedRaw } = parseBackupJson(text);
         const hasIdMe = parsedRaw.some((m) => Object.prototype.hasOwnProperty.call(m, 'id_me'));
+
         // Luôn giữ trạng thái xác nhận hiện tại (file sao lưu cũ chưa có).
         parsed = preserveMothers(parsedRaw, !hasIdMe);
         label = `Khôi phục JSON "${file.name}" (${parsed.length} thành viên)`;
@@ -371,13 +392,16 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
       const mode = replaceAllMode ? 'replaceAll' : 'partial';
       const diff = buildMemberDiff(members, proposed, { mode });
       const involvedIds = [...new Set(diff.cells.map((c) => c.memberId))];
+
       let history: MemberChange[] = [];
       let historyAvailable = false;
+
       if (fetchChangesForMembers && involvedIds.length > 0) {
         const res = await fetchChangesForMembers(involvedIds);
         history = res.rows;
         historyAvailable = res.available;
       }
+
       setCompareState({
         current: members,
         proposed,
@@ -396,12 +420,14 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
 
   const handleConfirmImport = async (plan: SelectedWritePlan) => {
     if (!compareState) return;
+
     try {
       await onCommitImport(plan, compareState.label, {
         // Nhật ký: nguồn import_csv, người xác nhận = tên file nhập.
         confirmedBy: compareState.fileName,
         changedBy: editorName.trim(),
       });
+
       setCompareState(null);
       setStatusMsg(`✅ Đã nhập theo các thay đổi đã giữ từ file "${compareState.fileName}".`);
     } catch (err: any) {
@@ -412,13 +438,16 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
           mode: replaceAllMode ? 'replaceAll' : 'partial',
         });
         const involvedIds = [...new Set(diff.cells.map((c) => c.memberId))];
+
         let history = compareState.history;
         let historyAvailable = compareState.historyAvailable;
+
         if (fetchChangesForMembers && involvedIds.length > 0) {
           const res = await fetchChangesForMembers(involvedIds);
           history = res.rows;
           historyAvailable = res.available;
         }
+
         setCompareState({
           ...compareState,
           current: fresh,
@@ -427,8 +456,10 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
           notice: err.message,
           nonce: Date.now(),
         });
+
         return;
       }
+
       throw err;
     }
   };
