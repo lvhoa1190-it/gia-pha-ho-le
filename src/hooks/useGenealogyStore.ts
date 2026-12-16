@@ -982,14 +982,24 @@ export function useGenealogyStore() {
   );
 
   /** Đọc lại toàn bộ members mới nhất từ Supabase (sau lệch version). */
-  const fetchFreshMembers = useCallback(async (): Promise<Member[]> => {
-    if (!isSupabaseConfigured || !supabase) return members;
+  const fetchFreshMembers = useCallback(async (required = false): Promise<Member[]> => {
+    if (!isSupabaseConfigured || !supabase) {
+      if (required) throw new Error('Không thể xác minh dữ liệu mới nhất từ Supabase. Đề xuất chưa được duyệt.');
+      return members;
+    }
     const { data, error } = await supabase
       .from('members')
       .select('*')
       .order('doi', { ascending: true })
       .limit(5000);
-    if (error || !data) return members;
+    if (error || !data) {
+      if (required) {
+        throw new Error(
+          `Không đọc được dữ liệu gia phả mới nhất từ Supabase: ${error?.message || 'Không có dữ liệu trả về'}. Đề xuất chưa được duyệt; vui lòng thử lại khi kết nối ổn định.`,
+        );
+      }
+      return members;
+    }
     const fresh = data.map(normalizeMemberRow);
     setMembers(fresh);
     return fresh;
@@ -1789,10 +1799,26 @@ export function useGenealogyStore() {
         );
       }
 
-      pushUndo(`Duyệt đề xuất $`, members);
+      // Đọc lại dữ liệu mới nhất trước khi duyệt để tránh dùng danh sách cũ.
+      const latestMembers = await fetchFreshMembers(true);
+      membersRef.current = latestMembers;
+      const existing = latestMembers.find((m) => m.id === req.target_id);
+      const isCreateNew = req.changes._action?.new === 'CREATE_MEMBER';
 
-      const existing = members.find((m) => m.id === req.target_id);
-      const isCreateNew = req.changes._action?.new === 'CREATE_MEMBER' || !existing;
+      // Chỉ tạo người mới khi đề xuất có cờ CREATE_MEMBER rõ ràng.
+      // Đề xuất cập nhật không tìm thấy người đích phải dừng, không tạo gốc Đời 1.
+      if (!isCreateNew && !existing) {
+        throw new Error(
+          'Không tìm thấy người cần cập nhật trong dữ liệu mới nhất. Đề xuất chưa được duyệt và chưa ghi dữ liệu. Hãy tải lại trang và kiểm tra lại đề xuất.',
+        );
+      }
+      if (isCreateNew && existing) {
+        throw new Error(
+          'Mã người mới đã tồn tại trên hệ thống. Đề xuất chưa được duyệt để tránh ghi đè hồ sơ hiện có.',
+        );
+      }
+
+      pushUndo('Duyệt đề xuất', latestMembers);
 
       let updatedMember: Member;
       if (isCreateNew && !existing) {
@@ -1865,7 +1891,7 @@ export function useGenealogyStore() {
       const approveRows = withSpouseNoteSync([updatedMember]);
       const approveExpected = new Map<string, number | null>(
         approveRows.map((row) => {
-          const cur = members.find((m) => m.id === row.id);
+          const cur = latestMembers.find((m) => m.id === row.id);
           return [row.id, cur ? cur.version : null];
         }),
       );
@@ -1920,7 +1946,7 @@ export function useGenealogyStore() {
         droppedIdMe ? 'info' : 'success'
       );
     },
-    [buildContext, editorName, members, persistLocal, pushUndo, reevaluateConfirmation, requests, showToast, upsertMembersBatch, withSpouseNoteSync]
+    [buildContext, editorName, fetchFreshMembers, members, persistLocal, pushUndo, reevaluateConfirmation, requests, showToast, upsertMembersBatch, withSpouseNoteSync]
   );
 
   // Admin: Reject pending request
