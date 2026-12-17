@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { History, RotateCcw, X } from 'lucide-react';
+import { History, RefreshCw, RotateCcw, X } from 'lucide-react';
 import {
   CHANGE_SOURCE_LABELS,
   ChangeSource,
@@ -67,7 +67,7 @@ const ChangeRow: React.FC<{
       )}
       
     </div>
-    {canRestore && change.field !== '*' && change.field !== 'id' && onRestore && (
+    {canRestore && change.field !== '*' && change.field !== 'id' && !/(anh|avatar|media|photo|image|audio|mo_phan)/i.test(change.field) && onRestore && (
       <button
         type="button"
         disabled={restoring}
@@ -136,9 +136,21 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
 
   return (
     <section>
-      <h3 className="flex items-center gap-1.5 font-bold text-stone-900 mb-2">
-        <History className="w-4 h-4" /> Lịch sử thay đổi
-      </h3>
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <h3 className="flex items-center gap-1.5 font-bold text-stone-900">
+          <History className="w-4 h-4" /> Lịch sử thay đổi
+        </h3>
+        <button
+          type="button"
+          onClick={() => setReloadNonce((n) => n + 1)}
+          disabled={state === 'loading'}
+          aria-label="Làm mới lịch sử thay đổi"
+          title="Tải lại lịch sử mới nhất"
+          className="inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white p-1.5 text-stone-700 hover:bg-stone-100 disabled:opacity-50 cursor-pointer"
+        >
+          <RefreshCw className={`w-4 h-4 ${state === 'loading' ? 'animate-spin' : ''}`} />
+        </button>
+      </div>
       {state === 'loading' && <p className="text-xs text-stone-500">Đang tải lịch sử...</p>}
       {state === 'unavailable' && (
         <p className="text-xs rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-amber-950 font-semibold">
