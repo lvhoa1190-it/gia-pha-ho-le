@@ -34,6 +34,11 @@ function loadDeviceIdentity(): { id: string; token: string } {
 /** Mã và khóa bí mật riêng của trình duyệt; khóa không hiển thị trong giao diện. */
 export const deviceIdentity = loadDeviceIdentity();
 
+export async function getDeviceTokenHash(): Promise<string> {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(deviceIdentity.token));
+  return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export const isSupabaseConfigured =
   Boolean(supabaseUrl) &&
   Boolean(supabaseAnonKey) &&
