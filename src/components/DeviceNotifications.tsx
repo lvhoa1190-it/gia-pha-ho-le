@@ -175,7 +175,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
           type="button"
           aria-label="Mở thông báo chưa xem"
           onClick={() => setOpen((value) => !value)}
-          className="fixed right-4 top-4 z-[65] flex h-12 w-12 items-center justify-center rounded-full bg-red-900 text-white shadow-xl ring-2 ring-white transition hover:bg-red-800"
+          className="fixed right-4 top-16 z-[65] flex h-12 w-12 items-center justify-center rounded-full bg-red-900 text-white shadow-xl ring-2 ring-white transition hover:bg-red-800"
         >
           <Bell size={21} />
           <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold text-red-950">{unreadCount > 9 ? '9+' : unreadCount}</span>
