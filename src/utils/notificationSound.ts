@@ -28,19 +28,25 @@ export function playNotificationChime() {
 
   try {
     const now = audioContext.currentTime;
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    oscillator.type = 'sine';
-    oscillator.frequency.setValueAtTime(784, now);
-    oscillator.frequency.setValueAtTime(1046.5, now + 0.12);
-    oscillator.frequency.setValueAtTime(1318.5, now + 0.24);
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.52, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-    oscillator.start(now);
-    oscillator.stop(now + 0.49);
+    const notes = [
+      { frequency: 784, start: 0, duration: 0.22 },
+      { frequency: 988, start: 0.2, duration: 0.22 },
+      { frequency: 1318.5, start: 0.4, duration: 0.32 },
+    ];
+    for (const note of notes) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = 'triangle';
+      oscillator.frequency.setValueAtTime(note.frequency, now + note.start);
+      gain.gain.setValueAtTime(0.0001, now + note.start);
+      gain.gain.exponentialRampToValueAtTime(0.85, now + note.start + 0.025);
+      gain.gain.setValueAtTime(0.85, now + note.start + note.duration * 0.55);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(now + note.start);
+      oscillator.stop(now + note.start + note.duration + 0.01);
+    }
   } catch {
     // Never let an unavailable sound interrupt notifications.
   }
