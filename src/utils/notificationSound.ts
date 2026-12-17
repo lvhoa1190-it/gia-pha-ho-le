@@ -31,15 +31,16 @@ export function playNotificationChime() {
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
     oscillator.type = 'sine';
-    oscillator.frequency.setValueAtTime(880, now);
-    oscillator.frequency.setValueAtTime(1174.66, now + 0.105);
+    oscillator.frequency.setValueAtTime(784, now);
+    oscillator.frequency.setValueAtTime(1046.5, now + 0.12);
+    oscillator.frequency.setValueAtTime(1318.5, now + 0.24);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.28, now + 0.018);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    gain.gain.exponentialRampToValueAtTime(0.52, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
     oscillator.connect(gain);
     gain.connect(audioContext.destination);
     oscillator.start(now);
-    oscillator.stop(now + 0.35);
+    oscillator.stop(now + 0.49);
   } catch {
     // Never let an unavailable sound interrupt notifications.
   }
