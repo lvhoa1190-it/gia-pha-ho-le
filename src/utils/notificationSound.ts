@@ -34,12 +34,12 @@ export function playNotificationChime() {
     oscillator.frequency.setValueAtTime(880, now);
     oscillator.frequency.setValueAtTime(1174.66, now + 0.105);
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.018);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    gain.gain.exponentialRampToValueAtTime(0.28, now + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
     oscillator.connect(gain);
     gain.connect(audioContext.destination);
     oscillator.start(now);
-    oscillator.stop(now + 0.29);
+    oscillator.stop(now + 0.35);
   } catch {
     // Never let an unavailable sound interrupt notifications.
   }
