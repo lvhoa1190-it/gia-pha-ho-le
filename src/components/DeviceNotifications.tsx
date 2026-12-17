@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Check, CheckCheck, Heart, X } from 'lucide-react';
 import { deviceIdentity, supabase } from '../lib/supabase';
+import { playNotificationChime } from '../utils/notificationSound';
 import type { Member } from '../types/genealogy';
 
 type DeviceNotification = {
@@ -25,6 +26,7 @@ type Props = {
 export function DeviceNotifications({ members, onOpenMember }: Props) {
   const [items, setItems] = useState<DeviceNotification[]>([]);
   const [open, setOpen] = useState(false);
+  const knownIdsRef = useRef<Set<string> | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -34,7 +36,15 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
       .eq('device_id', deviceIdentity.id)
       .order('created_at', { ascending: false })
       .limit(40);
-    if (!error && data) setItems(data as DeviceNotification[]);
+    if (!error && data) {
+      const next = data as DeviceNotification[];
+      const nextIds = new Set(next.map((item) => item.id));
+      if (knownIdsRef.current && Array.from(nextIds).some((id) => !knownIdsRef.current!.has(id))) {
+        playNotificationChime();
+      }
+      knownIdsRef.current = nextIds;
+      setItems(next);
+    }
   }, []);
 
   useEffect(() => {
