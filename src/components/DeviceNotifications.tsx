@@ -64,13 +64,20 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
   }, []);
 
   const openMemberFromNotice = async (item: DeviceNotification) => {
-    const name = (item.target_name || '').trim().toLocaleLowerCase('vi-VN');
-    const member = members.find((candidate) =>
-      candidate.ho_ten.trim().toLocaleLowerCase('vi-VN') === name
-    );
+    // Dùng mã hồ sơ gốc trong đề xuất, tuyệt đối không dò theo họ tên
+    // vì trong gia phả có thể có nhiều người trùng tên.
+    let targetId: string | null = null;
+    const { data, error } = await supabase!
+      .from('pending_requests')
+      .select('target_id')
+      .eq('req_id', item.request_id)
+      .maybeSingle();
+    if (!error && data?.target_id) targetId = data.target_id;
+    const member = targetId ? members.find((candidate) => candidate.id === targetId) : undefined;
+    if (!member) return;
     await markRead(item);
     setOpen(false);
-    if (member) onOpenMember(member);
+    onOpenMember(member);
   };
 
   if (!supabase) return null;
