@@ -709,16 +709,22 @@ export function useGenealogyStore() {
       if (!active || inFlight || document.visibilityState !== 'visible') return;
       inFlight = true;
       try {
-        const requestsPromise = role === 'admin'
-          ? sb.from('pending_requests').select('*').order('ts', { ascending: true }).limit(2000)
-          : Promise.resolve(null);
+        // Cả Admin và thành viên đều phải đối soát hàng chờ định kỳ.
+        // Realtime có thể bỏ lỡ INSERT khi máy ngủ/mạng chập chờn; nếu chỉ
+        // Admin tải lại, thanh đề xuất của thành viên sẽ đếm thiếu.
+        const requestsPromise = sb.from('pending_requests')
+          .select('*')
+          .order('ts', { ascending: true })
+          .limit(2000);
         const [requestsRes, mediaRes] = await Promise.all([
           requestsPromise,
           sb.from('member_media').select('*').order('created_at', { ascending: true }).limit(5000),
         ]);
         if (!active) return;
-        if (role === 'admin' && requestsRes && !requestsRes.error && requestsRes.data) {
-          setRequests((requestsRes.data as PendingRequest[]).map(normalizePendingRequest));
+        if (requestsRes && !requestsRes.error && requestsRes.data) {
+          const refreshedRequests = (requestsRes.data as PendingRequest[]).map(normalizePendingRequest);
+          requestsRef.current = refreshedRequests;
+          setRequests(refreshedRequests);
         }
         // Member devices also reconcile photo rows after returning from sleep,
         // so an approved/deferred delete cannot remain visually stuck as pending.
@@ -2967,7 +2973,13 @@ export function useGenealogyStore() {
         if (!ten) throw new Error('Phải điền tên người đề xuất xóa ảnh.');
         setEditorName(ten);
       }
-      const { error } = await sb.rpc('de_xuat_xoa_anh', { p_media_id: item.id, p_ten_nguoi_de_xuat: ten });
+      const deviceTokenHash = await getDeviceTokenHash();
+      const { error } = await sb.rpc('de_xuat_xoa_anh', {
+        p_media_id: item.id,
+        p_ten_nguoi_de_xuat: ten,
+        p_device_id: deviceIdentity.id,
+        p_device_token_hash: deviceTokenHash,
+      });
       if (error) {
         throw new Error(
           /de_xuat_xoa_anh|schema cache|could not find/i.test(error.message)
@@ -2976,7 +2988,6 @@ export function useGenealogyStore() {
         );
       }
       const luc = new Date().toISOString();
-      const deviceTokenHash = await getDeviceTokenHash();
       setMedia((prev) => prev.map((x) => (x.id === item.id ? { ...x, xoa_de_xuat_boi: ten, xoa_de_xuat_luc: luc, xoa_de_xuat_device_id: deviceIdentity.id, xoa_de_xuat_device_token_hash: deviceTokenHash } : x)));
       showToast('Đã gửi đề xuất xóa ảnh. Admin duyệt xong ô sẽ trống để tải ảnh mới.', 'success');
     },
