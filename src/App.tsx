@@ -42,6 +42,7 @@ import { ConfirmationProgressModal } from './components/ConfirmationProgressModa
 import { OrgChartCanvas } from './components/OrgChartCanvas';
 import { PrintModal } from './components/PrintModal';
 import { ProposalModal } from './components/ProposalModal';
+import { DeviceNotifications } from './components/DeviceNotifications';
 import { GuideModal, guideSeen, markGuideSeen } from './components/HuongDan';
 import { StatisticsModal } from './components/StatisticsModal';
 import { ConfirmationPage } from './components/ConfirmationPage';
@@ -1548,6 +1549,8 @@ export function App() {
         }}
         onClose={() => setPwaModalOpen(false)}
       />
+
+      {store.role === 'member' && <DeviceNotifications />}
 
       {/* Toast Notification */}
       {store.toast && (
