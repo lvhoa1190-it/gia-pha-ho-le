@@ -840,6 +840,7 @@ export function App() {
                 <AdminProposalNotifications
                   members={store.members}
                   queueCount={store.pendingOnly.length + anhChoXoa(store.media).length}
+                  queueOpen={approvalModalOpen}
                   onOpenQueue={() => { setApprovalInitialTab('PENDING'); setApprovalModalOpen(true); }}
                 />
 
