@@ -102,6 +102,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                     : <X className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-stone-900">
+                      {item.notification_type === 'PHOTO_DELETE' && item.status === 'REJECTED' && <Heart className="mr-1 inline h-4 w-4 fill-rose-400 text-rose-500 align-[-3px]" />}
                       {item.notification_type === 'PHOTO_DELETE'
                         ? (item.status === 'APPROVED' ? 'Đề xuất xóa ảnh đã được duyệt' : 'Admin đã quyết định giữ ảnh')
                         : item.notification_type === 'CONFIRMATION'
