@@ -58,6 +58,9 @@ export function AdminProposalNotifications({
   // Refs make "mark as read" immediate even if a 6-second poll is still in flight.
   const seenRef = useRef<string[]>(readSeen());
   const loadSequenceRef = useRef(0);
+  const queueOpenRef = useRef(queueOpen);
+  const queueVisitPendingRef = useRef(false);
+  queueOpenRef.current = queueOpen;
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -95,6 +98,16 @@ export function AdminProposalNotifications({
           createdAt: submittedAt,
         });
       }
+    }
+
+    // If Admin opened the FIFO queue, also consume notices from a poll
+    // that finishes after the modal has already been closed.
+    if (queueOpenRef.current || queueVisitPendingRef.current) {
+      const nextSeen = Array.from(new Set([...seenRef.current, ...next.map((notice) => notice.id)])).slice(-500);
+      seenRef.current = nextSeen;
+      setSeen(nextSeen);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSeen)); } catch { /* storage may be unavailable */ }
+      if (!queueOpenRef.current) queueVisitPendingRef.current = false;
     }
 
     const nextIds = new Set(next.map((notice) => notice.id));
@@ -167,11 +180,14 @@ export function AdminProposalNotifications({
     setNotices([]);
   };
 
-  // The FIFO approval modal itself is also a place where Admin has seen the queue.
-  // Mark current and subsequently loaded notices as read while that modal stays open.
+  // Opening the FIFO queue counts as reading it. Keep a one-shot latch so
+  // a poll started while the queue was open cannot restore a green badge
+  // even if its response arrives just after Admin closes the modal.
   useEffect(() => {
-    if (queueOpen && notices.length > 0) markAllSeen();
-  }, [queueOpen, notices]);
+    if (!queueOpen) return;
+    queueVisitPendingRef.current = true;
+    if (notices.length > 0) markAllSeen();
+  }, [queueOpen]);
 
   if (!supabase) return null;
 
