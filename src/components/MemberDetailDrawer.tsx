@@ -680,41 +680,11 @@ export function MemberDetailDrawer({
               member={member}
               role={role}
               fetchMemberChanges={fetchMemberChanges}
+              pendingRequests={pendingRequests}
               onRestoreChange={onRestoreChange}
             />
           )}
 
-          {pendingRequests.some((request) => request.target_id === member.id && request.status !== 'PENDING') && (
-            <section className="space-y-2">
-              <h3 className="flex items-center gap-1.5 font-bold text-stone-900">
-                <Clock className="w-4 h-4" /> Lịch sử đề xuất đã xử lý
-              </h3>
-              {pendingRequests
-                .filter((request) => request.target_id === member.id && request.status !== 'PENDING')
-                .sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0))
-                .slice(0, 30)
-                .map((request) => (
-                  <article key={request.req_id} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <strong className="text-stone-900">{request.type === 'THEM_NGUOI' ? 'Đề xuất thêm người' : 'Đề xuất cập nhật'}</strong>
-                      <span className={request.status === 'APPROVED' ? 'rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800' : 'rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800'}>
-                        {request.status === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối'}
-                      </span>
-                      <span className="text-stone-500">{new Date(request.ts || request.created_at).toLocaleString('vi-VN')}</span>
-                    </div>
-                    <p className="text-stone-600">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong></p>
-                    <div className="space-y-0.5">
-                      {Object.entries(request.changes || {}).filter(([field]) => field !== '_action').slice(0, 5).map(([field, delta]) => (
-                        <p key={field} className="break-words text-stone-600">
-                          <strong>{field}</strong>: {String(delta.old ?? '(trống)')} → <strong>{String(delta.new ?? '(trống)')}</strong>
-                        </p>
-                      ))}
-                    </div>
-                    {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
-                  </article>
-                ))}
-            </section>
-          )}
 
           <p className="flex items-start gap-1.5 text-base text-stone-500 ">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" /> Mọi thay đổi đều tạo đề xuất
