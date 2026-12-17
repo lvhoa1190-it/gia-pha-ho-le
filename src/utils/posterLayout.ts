@@ -21,7 +21,11 @@ function docCoKhungCoSanChu(): boolean {
   let v: unknown;
   try { v = import.meta.env.VITE_KHUNG_IN_CO_SAN_CHU; } catch { v = undefined; }
   if (v == null) v = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.VITE_KHUNG_IN_CO_SAN_CHU;
-  const t = String(v ?? '').trim().toLowerCase();
+  // Ảnh print-frame.webp hiện tại đã có sẵn tiêu đề và câu đối.
+  // Mặc định bật chế độ khung có chữ; chỉ đặt VITE_KHUNG_IN_CO_SAN_CHU=0
+  // hoặc false khi thay bằng ảnh nền hoàn toàn trống chữ.
+  if (v == null || String(v).trim() === '') return true;
+  const t = String(v).trim().toLowerCase();
   return t === '1' || t === 'true';
 }
 export const KHUNG_IN_CO_SAN_CHU = docCoKhungCoSanChu();
