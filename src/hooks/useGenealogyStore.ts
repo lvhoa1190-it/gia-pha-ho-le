@@ -2973,7 +2973,13 @@ export function useGenealogyStore() {
         if (!ten) throw new Error('Phải điền tên người đề xuất xóa ảnh.');
         setEditorName(ten);
       }
-      const { error } = await sb.rpc('de_xuat_xoa_anh', { p_media_id: item.id, p_ten_nguoi_de_xuat: ten });
+      const deviceTokenHash = await getDeviceTokenHash();
+      const { error } = await sb.rpc('de_xuat_xoa_anh', {
+        p_media_id: item.id,
+        p_ten_nguoi_de_xuat: ten,
+        p_device_id: deviceIdentity.id,
+        p_device_token_hash: deviceTokenHash,
+      });
       if (error) {
         throw new Error(
           /de_xuat_xoa_anh|schema cache|could not find/i.test(error.message)
@@ -2982,7 +2988,6 @@ export function useGenealogyStore() {
         );
       }
       const luc = new Date().toISOString();
-      const deviceTokenHash = await getDeviceTokenHash();
       setMedia((prev) => prev.map((x) => (x.id === item.id ? { ...x, xoa_de_xuat_boi: ten, xoa_de_xuat_luc: luc, xoa_de_xuat_device_id: deviceIdentity.id, xoa_de_xuat_device_token_hash: deviceTokenHash } : x)));
       showToast('Đã gửi đề xuất xóa ảnh. Admin duyệt xong ô sẽ trống để tải ảnh mới.', 'success');
     },
