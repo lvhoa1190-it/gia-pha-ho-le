@@ -110,6 +110,26 @@ function normalizePendingRequest(row: any): PendingRequest {
   };
 }
 
+/**
+ * Đồng bộ snapshot hàng chờ mà không cho dữ liệu PENDING cũ ghi đè kết quả
+ * APPROVED/REJECTED vừa xử lý. Polling và Realtime có thể về sai thứ tự
+ * khi Admin đang duyệt; trạng thái kết thúc luôn thắng trạng thái chờ.
+ */
+function mergePendingRequestSnapshots(
+  current: PendingRequest[],
+  incoming: PendingRequest[],
+): PendingRequest[] {
+  const currentById = new Map(current.map((request) => [request.req_id, request]));
+  const merged = incoming.map((request) => {
+    const existing = currentById.get(request.req_id);
+    if (existing && existing.status !== 'PENDING' && request.status === 'PENDING') {
+      return { ...request, ...existing };
+    }
+    return request;
+  });
+  return merged.sort((a, b) => a.ts - b.ts);
+}
+
 function normalizeMediaRow(row: any): MemberMedia {
   return {
     id: String(row.id ?? ''),
@@ -663,11 +683,12 @@ export function useGenealogyStore() {
         (payload) => {
           if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
             const incoming = normalizePendingRequest(payload.new);
-            setRequests((prev) => {
-              const idx = prev.findIndex((r) => r.req_id === incoming.req_id);
-              const next = idx === -1 ? [...prev, incoming] : prev.map((r, i) => (i === idx ? incoming : r));
-              return next.sort((a, b) => a.ts - b.ts);
-            });
+            setRequests((prev) =>
+              mergePendingRequestSnapshots(
+                prev,
+                [...prev.filter((r) => r.req_id !== incoming.req_id), incoming],
+              ),
+            );
           } else if (payload.eventType === 'DELETE') {
             const oldId = (payload.old as any)?.req_id;
             if (oldId) {
@@ -723,8 +744,7 @@ export function useGenealogyStore() {
         if (!active) return;
         if (requestsRes && !requestsRes.error && requestsRes.data) {
           const refreshedRequests = (requestsRes.data as PendingRequest[]).map(normalizePendingRequest);
-          requestsRef.current = refreshedRequests;
-          setRequests(refreshedRequests);
+          setRequests((current) => mergePendingRequestSnapshots(current, refreshedRequests));
         }
         // Member devices also reconcile photo rows after returning from sleep,
         // so an approved/deferred delete cannot remain visually stuck as pending.
@@ -2007,7 +2027,10 @@ export function useGenealogyStore() {
       const nextReqs = requests.map((r) =>
         r.req_id === req.req_id ? { ...r, status: 'APPROVED' as const } : r
       );
-      setRequests(nextReqs);
+      // Cập nhật theo state mới nhất để không làm mất đề xuất khác vừa tới.
+      setRequests((current) =>
+        current.map((r) => r.req_id === req.req_id ? { ...r, status: 'APPROVED' as const } : r),
+      );
 
       if (isSupabaseConfigured && supabase) {
         const { error } = await supabase
@@ -2079,7 +2102,10 @@ export function useGenealogyStore() {
       const nextReqs = requests.map((r) =>
         r.req_id === req.req_id ? { ...r, status: 'REJECTED' as const } : r
       );
-      setRequests(nextReqs);
+      // Cập nhật theo state mới nhất để không làm mất đề xuất khác vừa tới.
+      setRequests((current) =>
+        current.map((r) => r.req_id === req.req_id ? { ...r, status: 'REJECTED' as const } : r),
+      );
 
       if (isSupabaseConfigured && supabase) {
         const { error } = await supabase
