@@ -120,6 +120,8 @@ function normalizeMediaRow(row: any): MemberMedia {
     created_at: String(row.created_at ?? ''),
     xoa_de_xuat_boi: String(row.xoa_de_xuat_boi ?? ''),
     xoa_de_xuat_luc: String(row.xoa_de_xuat_luc ?? ''),
+    xoa_de_xuat_device_id: String(row.xoa_de_xuat_device_id ?? ''),
+    xoa_de_xuat_device_token_hash: String(row.xoa_de_xuat_device_token_hash ?? ''),
   };
 }
 
@@ -1202,6 +1204,8 @@ export function useGenealogyStore() {
           relation: cleanRelation,
           verdict: 'dung',
           note: note.trim(),
+          device_id: deviceIdentity.id,
+          device_token_hash: await getDeviceTokenHash(),
         })
         .select('*')
         .single();
@@ -1243,7 +1247,23 @@ export function useGenealogyStore() {
         boi: clean,
         luc: new Date().toISOString(),
       });
-      if (ok) showToast(`Đã duyệt xác nhận cho ${member.ho_ten}.`, 'success');
+      if (ok) {
+        if (isSupabaseConfigured && supabase) {
+          const { data: voters } = await supabase.from('member_confirmations').select('device_id,device_token_hash,by_name').eq('member_id', member.id);
+          const unique = new Map<string, { device_id: string; device_token_hash: string; by_name: string }>();
+          for (const voter of voters ?? []) if (voter.device_id && voter.device_token_hash) unique.set(voter.device_id, voter);
+          if (unique.size) {
+            const notice = await supabase.from('device_notifications').insert([...unique.values()].map((voter) => ({
+              device_id: voter.device_id, device_token_hash: voter.device_token_hash,
+              request_id: `CONFIRMATION_${member.id}_APPROVED_${Date.now()}`, target_id: member.id,
+              status: 'APPROVED', notification_type: 'CONFIRMATION', target_name: member.ho_ten,
+              sender_name: voter.by_name || 'Thành viên', note: `Admin ${clean} đã duyệt xác nhận cả họ.`,
+            })));
+            if (notice.error) console.error('Không tạo được thông báo duyệt xác nhận:', notice.error);
+          }
+        }
+        showToast(`Đã duyệt xác nhận cho ${member.ho_ten}.`, 'success');
+      }
       return ok;
     },
     [showToast, writeConfirmationState],
@@ -1271,7 +1291,7 @@ export function useGenealogyStore() {
       if (isSupabaseConfigured && supabase) {
         const { data, error } = await supabase
           .from('member_confirmations')
-          .insert({ member_id: member.id, by_name: clean, relation: '', verdict: 'dung', note: boi })
+          .insert({ member_id: member.id, by_name: clean, relation: '', verdict: 'dung', note: boi, device_id: deviceIdentity.id, device_token_hash: await getDeviceTokenHash() })
           .select('*')
           .single();
         if (!error && data) {
@@ -1299,7 +1319,23 @@ export function useGenealogyStore() {
         boi,
         luc: new Date().toISOString(),
       });
-      if (ok) showToast(`Đã gỡ xác nhận của ${member.ho_ten}.`, 'success');
+      if (ok) {
+        if (isSupabaseConfigured && supabase) {
+          const { data: voters } = await supabase.from('member_confirmations').select('device_id,device_token_hash,by_name').eq('member_id', member.id);
+          const unique = new Map<string, { device_id: string; device_token_hash: string; by_name: string }>();
+          for (const voter of voters ?? []) if (voter.device_id && voter.device_token_hash) unique.set(voter.device_id, voter);
+          if (unique.size) {
+            const notice = await supabase.from('device_notifications').insert([...unique.values()].map((voter) => ({
+              device_id: voter.device_id, device_token_hash: voter.device_token_hash,
+              request_id: `CONFIRMATION_${member.id}_REVOKED_${Date.now()}`, target_id: member.id,
+              status: 'REJECTED', notification_type: 'CONFIRMATION', target_name: member.ho_ten,
+              sender_name: voter.by_name || 'Thành viên', note: `Admin ${clean} đã gỡ trạng thái xác nhận cả họ.`,
+            })));
+            if (notice.error) console.error('Không tạo được thông báo gỡ xác nhận:', notice.error);
+          }
+        }
+        showToast(`Đã gỡ xác nhận của ${member.ho_ten}.`, 'success');
+      }
       return ok;
     },
     [role, showToast, writeConfirmationState],
@@ -2885,7 +2921,8 @@ export function useGenealogyStore() {
         );
       }
       const luc = new Date().toISOString();
-      setMedia((prev) => prev.map((x) => (x.id === item.id ? { ...x, xoa_de_xuat_boi: ten, xoa_de_xuat_luc: luc } : x)));
+      const deviceTokenHash = await getDeviceTokenHash();
+      setMedia((prev) => prev.map((x) => (x.id === item.id ? { ...x, xoa_de_xuat_boi: ten, xoa_de_xuat_luc: luc, xoa_de_xuat_device_id: deviceIdentity.id, xoa_de_xuat_device_token_hash: deviceTokenHash } : x)));
       showToast('Đã gửi đề xuất xóa ảnh. Admin duyệt xong ô sẽ trống để tải ảnh mới.', 'success');
     },
     [editorName, requireMediaTables, role, setEditorName, showToast],
@@ -2897,6 +2934,16 @@ export function useGenealogyStore() {
       const sb = requireMediaTables();
       const { error } = await sb.from('member_media').delete().eq('id', item.id);
       if (error) throw new Error(`Không xóa được ảnh: ${error.message}`);
+      if (item.xoa_de_xuat_device_id && item.xoa_de_xuat_device_token_hash) {
+        const notice = await sb.from('device_notifications').insert({
+          device_id: item.xoa_de_xuat_device_id, device_token_hash: item.xoa_de_xuat_device_token_hash,
+          request_id: `PHOTO_DELETE_${item.id}_APPROVED`, target_id: item.member_id,
+          status: 'APPROVED', notification_type: 'PHOTO_DELETE',
+          target_name: membersRef.current.find((m) => m.id === item.member_id)?.ho_ten ?? item.member_id,
+          sender_name: item.xoa_de_xuat_boi || 'Thành viên', note: 'Admin đã duyệt xóa ảnh.',
+        });
+        if (notice.error) console.error('Không tạo được thông báo duyệt xóa ảnh:', notice.error);
+      }
       setMedia((prev) => prev.filter((x) => x.id !== item.id));
       await deleteMediaFile(item.url);
       showToast('Đã duyệt xóa ảnh. Ô ảnh đã trống để tải ảnh mới.', 'success');
@@ -2910,10 +2957,20 @@ export function useGenealogyStore() {
       const sb = requireMediaTables();
       const { error } = await sb
         .from('member_media')
-        .update({ xoa_de_xuat_boi: '', xoa_de_xuat_luc: null })
+        .update({ xoa_de_xuat_boi: '', xoa_de_xuat_luc: null, xoa_de_xuat_device_id: '', xoa_de_xuat_device_token_hash: '' })
         .eq('id', item.id);
       if (error) throw new Error(`Không bỏ được đề xuất xóa: ${error.message}`);
-      setMedia((prev) => prev.map((x) => (x.id === item.id ? { ...x, xoa_de_xuat_boi: '', xoa_de_xuat_luc: '' } : x)));
+      if (item.xoa_de_xuat_device_id && item.xoa_de_xuat_device_token_hash) {
+        const notice = await sb.from('device_notifications').insert({
+          device_id: item.xoa_de_xuat_device_id, device_token_hash: item.xoa_de_xuat_device_token_hash,
+          request_id: `PHOTO_DELETE_${item.id}_KEPT`, target_id: item.member_id,
+          status: 'REJECTED', notification_type: 'PHOTO_DELETE',
+          target_name: membersRef.current.find((m) => m.id === item.member_id)?.ho_ten ?? item.member_id,
+          sender_name: item.xoa_de_xuat_boi || 'Thành viên', note: 'Admin quyết định giữ lại ảnh, không duyệt xóa.',
+        });
+        if (notice.error) console.error('Không tạo được thông báo giữ ảnh:', notice.error);
+      }
+      setMedia((prev) => prev.map((x) => (x.id === item.id ? { ...x, xoa_de_xuat_boi: '', xoa_de_xuat_luc: '', xoa_de_xuat_device_id: '', xoa_de_xuat_device_token_hash: '' } : x)));
       showToast('Đã giữ ảnh.', 'info');
     },
     [requireMediaTables, showToast],
