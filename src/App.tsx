@@ -1208,6 +1208,7 @@ export function App() {
       {activeTab === 'ORG_CHART' ? (
         <OrgChartCanvas
           members={store.members}
+          dataLoading={store.loading}
           selectedMemberId={selectedMemberId}
           highlightedMemberId={highlightedMemberId}
           focusedRootId={focusedRootId}
