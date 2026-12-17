@@ -63,6 +63,13 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
 
   const unreadCount = useMemo(() => items.filter((item) => !item.read_at).length, [items]);
 
+  // Keep the empty panel visible briefly so the member can see that all notices were read.
+  useEffect(() => {
+    if (!open || unreadCount > 0) return;
+    const closeTimer = window.setTimeout(() => setOpen(false), 2000);
+    return () => window.clearTimeout(closeTimer);
+  }, [open, unreadCount]);
+
   const markRead = useCallback(async (item: DeviceNotification) => {
     if (item.read_at || !supabase) return;
     const readAt = new Date().toISOString();
