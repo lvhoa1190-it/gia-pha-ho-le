@@ -158,7 +158,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
           {CHANGE_LOG_NOT_ACTIVATED_MSG}
         </p>
       )}
-      {state === 'ready' && rows.length === 0 && (
+      {state === 'ready' && rows.length === 0 && requestRows.length === 0 && (
         <p className="text-xs text-stone-500">
           Chưa có thay đổi nào được ghi cho người này kể từ khi kích hoạt nhật ký.
         </p>
