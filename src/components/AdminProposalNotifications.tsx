@@ -31,9 +31,11 @@ function readSeen(): string[] {
 
 export function AdminProposalNotifications({
   members,
+  queueCount,
   onOpenQueue,
 }: {
   members: Member[];
+  queueCount: number;
   onOpenQueue: () => void;
 }) {
   const [notices, setNotices] = useState<AdminNotice[]>(readNotices);
@@ -146,12 +148,15 @@ export function AdminProposalNotifications({
       )}
       <button
         type="button"
-        aria-label="Mở thông báo Admin"
+        aria-label="Mở danh sách duyệt và thông báo Admin"
         onClick={() => setOpen((value) => !value)}
-        className="fixed right-4 top-4 z-[65] flex h-12 w-12 items-center justify-center rounded-full bg-red-900 text-white shadow-xl ring-2 ring-white transition hover:bg-red-800"
+        className="relative px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
+        title="Phê duyệt hàng chờ FIFO & Thông báo mới"
       >
-        <Bell size={21} />
-        {unread.length > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold text-red-950">{unread.length > 9 ? '9+' : unread.length}</span>}
+        <Bell className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">Duyệt</span>
+        <span className="px-1.5 py-0.2 rounded-full bg-red-900 text-white text-[10px]">{queueCount}</span>
+        {unread.length > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-400 px-1 text-[9px] font-extrabold text-emerald-950 ring-1 ring-white">{unread.length > 9 ? '9+' : unread.length}</span>}
       </button>
     </>
   );
