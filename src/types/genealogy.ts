@@ -186,6 +186,8 @@ export interface MemberMedia {
   xoa_de_xuat_boi?: string;
   /** Lệnh 031: lúc gửi đề xuất xóa. */
   xoa_de_xuat_luc?: string;
+  xoa_de_xuat_device_id?: string;
+  xoa_de_xuat_device_token_hash?: string;
 }
 
 /** Bản Nâng cấp: bài ký ức / lời kể của một người (bảng member_stories). */
