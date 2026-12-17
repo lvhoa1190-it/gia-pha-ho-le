@@ -290,12 +290,17 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     }
   }, [layout, viewportSize.width]);
 
+  // Do not recenter on the root during the first render: that would override
+  // the full-tree centering above immediately after a page refresh.
+  // Only recenter when the user actually changes the focused branch.
+  const previousFocusedRootRef = useRef(focusedRootId);
   useEffect(() => {
-    if (didInitCenterRef.current) {
-      const timer = setTimeout(() => centerOnRoot(), 40);
-      return () => clearTimeout(timer);
-    }
-  }, [focusedRootId]);
+    if (previousFocusedRootRef.current === focusedRootId) return;
+    previousFocusedRootRef.current = focusedRootId;
+    if (!didInitCenterRef.current) return;
+    const timer = setTimeout(() => centerOnRoot(), 40);
+    return () => clearTimeout(timer);
+  }, [focusedRootId, centerOnRoot]);
 
   const fitEntireTree = useCallback(() => {
     const el = containerRef.current;
