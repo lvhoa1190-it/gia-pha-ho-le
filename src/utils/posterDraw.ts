@@ -51,13 +51,11 @@ export function drawPosterTitle(ctx: Ctx, members: Member[], text?: PosterTextSe
   const line2 = surname ? `HỌ ${surname}` : '';
 
   if (hasPrintedFrame) {
-    // Ảnh nền đã in sẵn "GIA PHẢ DÒNG TỘC" và hai câu đối.
-    // Chỉ bổ sung tên họ vào dòng dưới, không vẽ chồng bất kỳ chữ có sẵn nào.
+    // Giữ nguyên mẫu chiếu thư; chỉ thay tên họ ở dòng dưới.
+    // Chữ đậm, hẹp, màu đen như ảnh mẫu người dùng gửi.
     if (line2) {
-      // Tên họ theo phong cách tiêu đề gia phả cổ điển: serif đậm,
-      // sắc vàng ấm, viền nâu đỏ và bóng nhẹ; tự co để luôn nằm gọn trong cuộn thư.
-      let size = 36;
-      const titleFont = (s: number) => { ctx.font = `700 ${s}px "Palatino Linotype", "Book Antiqua", Georgia, "Times New Roman", serif`; };
+      let size = 34;
+      const titleFont = (s: number) => { ctx.font = `900 ${s}px "Barlow Semi Condensed", "Arial Narrow", "Be Vietnam Pro", sans-serif`; };
       titleFont(size);
       while (size > 14 && ctx.measureText(line2).width > POSTER_TITLE_ZONE.maxTextW) {
         size -= 1;
@@ -66,14 +64,7 @@ export function drawPosterTitle(ctx: Ctx, members: Member[], text?: PosterTextSe
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = Math.max(0.8, size * 0.045);
-      ctx.strokeStyle = '#6f1d16';
-      ctx.shadowColor = 'rgba(55, 20, 8, 0.32)';
-      ctx.shadowBlur = Math.max(1, size * 0.10);
-      ctx.shadowOffsetY = Math.max(1, size * 0.07);
-      ctx.strokeText(line2, titleCx, POSTER_TITLE_ZONE.line2Y);
-      ctx.fillStyle = '#f4d58a';
+      ctx.fillStyle = '#17120f';
       ctx.fillText(line2, titleCx, POSTER_TITLE_ZONE.line2Y);
       ctx.restore();
     }
