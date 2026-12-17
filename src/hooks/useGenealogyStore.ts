@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import rawBundledCsv from '../../data/gia-pha-mau.csv?raw';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { deviceIdentity, getDeviceTokenHash, isSupabaseConfigured, supabase } from '../lib/supabase';
 import { loginAttemptsFor, missingLoginEmailVars } from '../lib/loginAccounts';
 import {
   AppSettings,
@@ -1722,6 +1722,7 @@ export function useGenealogyStore() {
           }
         : params.changes;
       const ts = Date.now();
+      const deviceTokenHash = isSupabaseConfigured ? await getDeviceTokenHash() : '';
       const req: PendingRequest = {
         req_id: `REQ_${ts}_${Math.random().toString(36).slice(2, 7).toUpperCase()}`,
         ts,
@@ -1733,6 +1734,8 @@ export function useGenealogyStore() {
         changes: normalizedChanges,
         status: 'PENDING',
         created_at: new Date(ts).toISOString(),
+        device_id: deviceIdentity.id,
+        device_token_hash: deviceTokenHash,
       };
 
       const nextReqs = [...requests, req].sort((a, b) => a.ts - b.ts);
@@ -1749,6 +1752,8 @@ export function useGenealogyStore() {
           by: req.by,
           changes: req.changes,
           status: req.status,
+          device_id: req.device_id,
+          device_token_hash: req.device_token_hash,
         });
         if (error) {
           showToast(`Lỗi gửi đề xuất lên Supabase: ${error.message}`, 'error');
@@ -1916,6 +1921,18 @@ export function useGenealogyStore() {
           showToast(`Lỗi cập nhật trạng thái yêu cầu: ${error.message}`, 'error');
           throw error;
         }
+        if (req.device_token_hash) {
+          const notice = await supabase.from('device_notifications').insert({
+            device_id: req.device_id ?? '',
+            device_token_hash: req.device_token_hash,
+            request_id: req.req_id,
+            status: 'APPROVED',
+            target_name: updatedMember.ho_ten,
+            sender_name: req.by,
+            note: req.note,
+          });
+          if (notice.error) console.error('Không tạo được thông báo duyệt đề xuất:', notice.error);
+        }
       } else {
         persistLocal(undefined, nextReqs);
       }
@@ -1974,6 +1991,18 @@ export function useGenealogyStore() {
         if (error) {
           showToast(`Lỗi từ chối yêu cầu: ${error.message}`, 'error');
           throw error;
+        }
+        if (req.device_token_hash) {
+          const notice = await supabase.from('device_notifications').insert({
+            device_id: req.device_id ?? '',
+            device_token_hash: req.device_token_hash,
+            request_id: req.req_id,
+            status: 'REJECTED',
+            target_name: members.find((m) => m.id === req.target_id)?.ho_ten ?? req.target_id,
+            sender_name: req.by,
+            note: req.note,
+          });
+          if (notice.error) console.error('Không tạo được thông báo từ chối đề xuất:', notice.error);
         }
       } else {
         persistLocal(undefined, nextReqs);
