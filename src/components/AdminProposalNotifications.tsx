@@ -67,11 +67,14 @@ export function AdminProposalNotifications({
     if (!mediaRes.error && mediaRes.data) {
       for (const media of mediaRes.data as Pick<MemberMedia, 'id' | 'member_id' | 'xoa_de_xuat_boi' | 'xoa_de_xuat_luc'>[]) {
         const member = members.find((m) => m.id === media.member_id);
+        const submittedAt = media.xoa_de_xuat_luc ? new Date(media.xoa_de_xuat_luc).getTime() : Date.now();
+        // A media row can be proposed for deletion more than once after Admin rejects it.
+        // Include submission time so each new attempt gets its own unread notification.
         next.push({
-          id: 'photo-delete:' + media.id,
+          id: 'photo-delete:' + media.id + ':' + submittedAt,
           title: 'Có đề xuất xóa ảnh cần duyệt',
           detail: (member?.ho_ten || 'Hồ sơ thành viên') + (media.xoa_de_xuat_boi ? ' · Người gửi: ' + media.xoa_de_xuat_boi : ''),
-          createdAt: media.xoa_de_xuat_luc ? new Date(media.xoa_de_xuat_luc).getTime() : Date.now(),
+          createdAt: submittedAt,
         });
       }
     }
