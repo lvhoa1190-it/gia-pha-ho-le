@@ -75,6 +75,19 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
     }
   }, []);
 
+  const markAllRead = useCallback(async () => {
+    if (!supabase || unreadCount === 0) return;
+    const readAt = new Date().toISOString();
+    const { error } = await supabase
+      .from('device_notifications')
+      .update({ read_at: readAt })
+      .eq('device_id', deviceIdentity.id)
+      .is('read_at', null);
+    if (!error) {
+      setItems((current) => current.map((item) => item.read_at ? item : { ...item, read_at: readAt }));
+    }
+  }, [unreadCount]);
+
   const openMemberFromNotice = async (item: DeviceNotification) => {
     const member = item.target_id
       ? members.find((candidate) => candidate.id === item.target_id)
@@ -124,9 +137,20 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
               <h2 className="text-sm font-extrabold text-stone-900">Thông báo của thiết bị này</h2>
               <p className="text-[11px] text-stone-600">{unreadCount ? unreadCount + ' thông báo chưa đọc' : 'Đã xem hết thông báo'}</p>
             </div>
-            <button type="button" aria-label="Đóng" onClick={() => setOpen(false)} className="rounded-lg p-2 text-stone-600 hover:bg-amber-100">
-              <X size={18} />
-            </button>
+            <div className="flex items-center gap-1">
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void markAllRead()}
+                  className="rounded-lg px-2 py-1.5 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+                >
+                  Đã xem tất cả
+                </button>
+              )}
+              <button type="button" aria-label="Đóng" onClick={() => setOpen(false)} className="rounded-lg p-2 text-stone-600 hover:bg-amber-100">
+                <X size={18} />
+              </button>
+            </div>
           </header>
           <div className="overflow-y-auto">
             {items.filter((item) => !item.read_at).length === 0 ? (
