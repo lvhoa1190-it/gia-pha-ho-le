@@ -43,6 +43,8 @@ import { duongToIds, duongToLines, DuongToLine } from '../utils/duongTo';
 
 interface OrgChartCanvasProps {
   members: Member[];
+  /** Chỉ căn tâm sau khi dữ liệu máy chủ tải xong. */
+  dataLoading?: boolean;
   selectedMemberId: string | null;
   highlightedMemberId: string | null;
   focusedRootId: string | null;
@@ -70,6 +72,7 @@ interface OrgChartCanvasProps {
 
 export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   members,
+  dataLoading = false,
   selectedMemberId,
   highlightedMemberId,
   focusedRootId,
@@ -294,6 +297,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   const didInitCenterRef = useRef(false);
   useEffect(() => {
     if (
+      !dataLoading &&
       !didInitCenterRef.current &&
       viewportSize.width > 0 &&
       layout.cards.length > 0
@@ -303,7 +307,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
       centerOnRoot(layout);
       didInitCenterRef.current = true;
     }
-  }, [layout, centerOnRoot, viewportSize.width]);
+  }, [dataLoading, layout, centerOnRoot, viewportSize.width]);
 
   // Do not recenter on the root during the first render: that would override
   // the full-tree centering above immediately after a page refresh.
