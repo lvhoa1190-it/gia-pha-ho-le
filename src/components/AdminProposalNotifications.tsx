@@ -53,13 +53,19 @@ export function AdminProposalNotifications({
   const [seen, setSeen] = useState<string[]>(readSeen);
   const [open, setOpen] = useState(false);
   const knownIdsRef = useRef<Set<string> | null>(null);
+  // Refs make "mark as read" immediate even if a 6-second poll is still in flight.
+  const seenRef = useRef<string[]>(readSeen());
+  const loadSequenceRef = useRef(0);
 
   const load = useCallback(async () => {
     if (!supabase) return;
+    const sequence = ++loadSequenceRef.current;
     const [requestsRes, mediaRes] = await Promise.all([
       supabase.from('pending_requests').select('req_id,target_id,type,by,ts,status').eq('status', 'PENDING').order('ts', { ascending: false }).limit(100),
       supabase.from('member_media').select('id,member_id,xoa_de_xuat_boi,xoa_de_xuat_luc').not('xoa_de_xuat_boi', 'is', null).neq('xoa_de_xuat_boi', '').limit(100),
     ]);
+    // Ignore an older response that completed after a newer refresh.
+    if (sequence !== loadSequenceRef.current) return;
     const next: AdminNotice[] = [];
 
     if (!requestsRes.error && requestsRes.data) {
@@ -113,14 +119,18 @@ export function AdminProposalNotifications({
     } catch { /* storage may be unavailable */ }
 
     setNotices((previous) => {
+      // Read the latest seen IDs at commit time, not the stale value captured
+      // when this network request started. This prevents green badges returning
+      // after Admin has already opened/read the notifications.
+      const currentSeen = new Set(seenRef.current);
       const merged = new Map<string, AdminNotice>();
-      for (const notice of previous) if (!seen.includes(notice.id)) merged.set(notice.id, notice);
-      for (const notice of next) if (!seen.includes(notice.id)) merged.set(notice.id, notice);
+      for (const notice of previous) if (!currentSeen.has(notice.id)) merged.set(notice.id, notice);
+      for (const notice of next) if (!currentSeen.has(notice.id)) merged.set(notice.id, notice);
       const result = Array.from(merged.values()).sort((a, b) => b.createdAt - a.createdAt).slice(0, 100);
       try { localStorage.setItem(NOTICES_KEY, JSON.stringify(result)); } catch { /* storage may be unavailable */ }
       return result;
     });
-  }, [members, seen]);
+  }, [members]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -144,7 +154,9 @@ export function AdminProposalNotifications({
   const unread = useMemo(() => notices.filter((notice) => !seen.includes(notice.id)), [notices, seen]);
 
   const markAllSeen = () => {
-    const next = Array.from(new Set([...seen, ...notices.map((notice) => notice.id)])).slice(-500);
+    const next = Array.from(new Set([...seenRef.current, ...notices.map((notice) => notice.id)])).slice(-500);
+    // Update the ref synchronously so in-flight polling cannot restore green badges.
+    seenRef.current = next;
     setSeen(next);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
