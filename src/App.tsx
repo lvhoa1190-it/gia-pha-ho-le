@@ -1550,7 +1550,7 @@ export function App() {
         onClose={() => setPwaModalOpen(false)}
       />
 
-      {store.role === 'member' && <DeviceNotifications />}
+      {store.role === 'member' && <DeviceNotifications members={store.members} onOpenMember={(member) => jumpAndFocusMember(member, true)} />}
 
       {/* Toast Notification */}
       {store.toast && (
