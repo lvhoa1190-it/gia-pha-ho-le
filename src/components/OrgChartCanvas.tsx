@@ -185,7 +185,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
       return v >= 0.16 && v <= 2.2 ? v : null;
     } catch { return null; }
   };
-  const [viewportSize, setViewportSize] = useState({ width: 1200, height: 800 });
+  const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
   const [showUnlinkedTray, setShowUnlinkedTray] = useState(false);
 
   // Drag / Pinch state refs for 60fps interaction without re-binding listeners
@@ -229,7 +229,16 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     const el = containerRef.current;
     if (!el) return;
     const update = () => {
-      setViewportSize({ width: el.clientWidth || 1000, height: el.clientHeight || 700 });
+      // Do not substitute a desktop-sized fallback while the mobile viewport
+      // is still being laid out after a full-page refresh.
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      if (width <= 0 || height <= 0) return;
+      setViewportSize((previous) =>
+        previous.width === width && previous.height === height
+          ? previous
+          : { width, height },
+      );
     };
     update();
     const ro = new ResizeObserver(update);
@@ -241,7 +250,8 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     (customLayout = layout) => {
       const el = containerRef.current;
       const vw = el?.clientWidth || viewportSize.width;
-      if (customLayout.cards.length === 0) return;
+      // Wait for a real measured viewport; never center against a guessed width.
+      if (vw <= 0 || customLayout.cards.length === 0) return;
 
       // Center horizontally on the root card (first card) at comfortable top offset
       const rootCard = customLayout.cards[0];
@@ -283,11 +293,17 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   // the user's known-good manual centering action.
   const didInitCenterRef = useRef(false);
   useEffect(() => {
-    if (!didInitCenterRef.current && layout.cards.length > 0) {
-      didInitCenterRef.current = true;
+    if (
+      !didInitCenterRef.current &&
+      viewportSize.width > 0 &&
+      layout.cards.length > 0
+    ) {
+      // ResizeObserver has measured the actual screen width. This avoids
+      // using stale/default dimensions during Android pull-to-refresh.
       centerOnRoot(layout);
+      didInitCenterRef.current = true;
     }
-  }, [layout, centerOnRoot]);
+  }, [layout, centerOnRoot, viewportSize.width]);
 
   // Do not recenter on the root during the first render: that would override
   // the full-tree centering above immediately after a page refresh.
