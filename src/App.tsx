@@ -43,6 +43,7 @@ import { OrgChartCanvas } from './components/OrgChartCanvas';
 import { PrintModal } from './components/PrintModal';
 import { ProposalModal } from './components/ProposalModal';
 import { DeviceNotifications } from './components/DeviceNotifications';
+import { AdminProposalNotifications } from './components/AdminProposalNotifications';
 import { GuideModal, guideSeen, markGuideSeen } from './components/HuongDan';
 import { StatisticsModal } from './components/StatisticsModal';
 import { ConfirmationPage } from './components/ConfirmationPage';
@@ -1551,6 +1552,7 @@ export function App() {
       />
 
       {store.role === 'member' && <DeviceNotifications members={store.members} onOpenMember={(member) => jumpAndFocusMember(member, true)} />}
+      {store.role === 'admin' && <AdminProposalNotifications members={store.members} onOpenQueue={() => { setApprovalInitialTab('PENDING'); setApprovalModalOpen(true); }} />}
 
       {/* Toast Notification */}
       {store.toast && (
