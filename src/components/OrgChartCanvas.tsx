@@ -105,7 +105,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
 
   // Default open Đời 1 -> Đời 4, collapse from Đời 5 downwards
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() =>
-    getDefaultCollapsedIds(members, 1)
+    getDefaultCollapsedIds(members, focusedRootMember?.doi ?? 1)
   );
   // Thao tác mở/thu vừa bấm (highlight nút) + cờ căn lại khung nhìn sau khi
   // layout mới tính xong (tránh căn theo layout cũ trong closure).
@@ -128,8 +128,13 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   );
   const pendingCenterRef = useRef(false);
 
-  // Re-initialize default collapse if focusedRootId changes
+  // Re-initialize only when the user changes the focused branch. Initial
+  // collapse state is already derived above; running this on mount would
+  // trigger pendingCenter and override the full-tree centering below.
+  const previousCollapseRootRef = useRef(focusedRootId);
   useEffect(() => {
+    if (previousCollapseRootRef.current === focusedRootId) return;
+    previousCollapseRootRef.current = focusedRootId;
     const baseDoi = focusedRootMember ? focusedRootMember.doi : 1;
     setDisplayMode('default');
     setSingleDoi(null);
