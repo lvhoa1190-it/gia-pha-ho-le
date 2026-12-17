@@ -179,6 +179,8 @@ export function AdminProposalNotifications({
     } catch { /* storage may be unavailable */ }
     setNotices([]);
   };
+  const markAllSeenRef = useRef(markAllSeen);
+  markAllSeenRef.current = markAllSeen;
 
   // Opening the FIFO queue counts as reading it. Keep a one-shot latch so
   // a poll started while the queue was open cannot restore a green badge
@@ -186,7 +188,7 @@ export function AdminProposalNotifications({
   useEffect(() => {
     if (!queueOpen) return;
     queueVisitPendingRef.current = true;
-    if (notices.length > 0) markAllSeen();
+    markAllSeenRef.current();
   }, [queueOpen]);
 
   if (!supabase) return null;
