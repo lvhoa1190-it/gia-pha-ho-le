@@ -7,6 +7,7 @@ type DeviceNotification = {
   id: string;
   device_id: string;
   request_id: string;
+  target_id: string;
   status: 'APPROVED' | 'REJECTED';
   target_name: string;
   sender_name: string;
@@ -64,16 +65,10 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
   }, []);
 
   const openMemberFromNotice = async (item: DeviceNotification) => {
-    // Dùng mã hồ sơ gốc trong đề xuất, tuyệt đối không dò theo họ tên
-    // vì trong gia phả có thể có nhiều người trùng tên.
-    let targetId: string | null = null;
-    const { data, error } = await supabase!
-      .from('pending_requests')
-      .select('target_id')
-      .eq('req_id', item.request_id)
-      .maybeSingle();
-    if (!error && data?.target_id) targetId = data.target_id;
-    const member = targetId ? members.find((candidate) => candidate.id === targetId) : undefined;
+    // Mã hồ sơ được lưu trực tiếp trong thông báo; không cần đọc pending_requests.
+    const member = item.target_id
+      ? members.find((candidate) => candidate.id === item.target_id)
+      : undefined;
     if (!member) return;
     await markRead(item);
     setOpen(false);
