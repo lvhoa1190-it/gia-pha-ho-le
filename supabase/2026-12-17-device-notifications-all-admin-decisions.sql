@@ -44,7 +44,7 @@ begin
      set xoa_de_xuat_boi = left(trim(p_ten_nguoi_de_xuat), 80),
          xoa_de_xuat_luc = now(),
          xoa_de_xuat_device_id = v_device_id,
-         xoa_de_xuat_device_token_hash = case when v_token = '' then '' else encode(digest(v_token, 'sha256'), 'hex') end
+         xoa_de_xuat_device_token_hash = case when v_token = '' then '' else encode(extensions.digest(v_token, 'sha256'), 'hex') end
    where id = p_media_id;
   insert into public.member_changes(member_id, field, old_value, new_value, changed_by, source)
   values (v_row.member_id,
