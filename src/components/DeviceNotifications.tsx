@@ -9,6 +9,7 @@ type DeviceNotification = {
   request_id: string;
   target_id: string;
   status: 'APPROVED' | 'REJECTED';
+  notification_type?: 'PROPOSAL' | 'PHOTO_DELETE' | 'CONFIRMATION';
   target_name: string;
   sender_name: string;
   note: string;
@@ -101,7 +102,11 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                     : <X className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />}
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-stone-900">
-                      {item.status === 'APPROVED' ? 'Đề xuất đã được duyệt' : 'Đề xuất bị từ chối'}
+                      {item.notification_type === 'PHOTO_DELETE'
+                        ? (item.status === 'APPROVED' ? 'Đề xuất xóa ảnh đã được duyệt' : 'Admin đã quyết định giữ ảnh')
+                        : item.notification_type === 'CONFIRMATION'
+                          ? (item.status === 'APPROVED' ? 'Xác nhận cả họ đã được duyệt' : 'Admin đã gỡ xác nhận cả họ')
+                          : (item.status === 'APPROVED' ? 'Đề xuất đã được duyệt' : 'Đề xuất bị từ chối')}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-stone-700">
                       Hồ sơ:{' '}
