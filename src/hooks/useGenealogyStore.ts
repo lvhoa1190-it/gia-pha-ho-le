@@ -709,16 +709,22 @@ export function useGenealogyStore() {
       if (!active || inFlight || document.visibilityState !== 'visible') return;
       inFlight = true;
       try {
-        const requestsPromise = role === 'admin'
-          ? sb.from('pending_requests').select('*').order('ts', { ascending: true }).limit(2000)
-          : Promise.resolve(null);
+        // Cả Admin và thành viên đều phải đối soát hàng chờ định kỳ.
+        // Realtime có thể bỏ lỡ INSERT khi máy ngủ/mạng chập chờn; nếu chỉ
+        // Admin tải lại, thanh đề xuất của thành viên sẽ đếm thiếu.
+        const requestsPromise = sb.from('pending_requests')
+          .select('*')
+          .order('ts', { ascending: true })
+          .limit(2000);
         const [requestsRes, mediaRes] = await Promise.all([
           requestsPromise,
           sb.from('member_media').select('*').order('created_at', { ascending: true }).limit(5000),
         ]);
         if (!active) return;
-        if (role === 'admin' && requestsRes && !requestsRes.error && requestsRes.data) {
-          setRequests((requestsRes.data as PendingRequest[]).map(normalizePendingRequest));
+        if (requestsRes && !requestsRes.error && requestsRes.data) {
+          const refreshedRequests = (requestsRes.data as PendingRequest[]).map(normalizePendingRequest);
+          requestsRef.current = refreshedRequests;
+          setRequests(refreshedRequests);
         }
         // Member devices also reconcile photo rows after returning from sleep,
         // so an approved/deferred delete cannot remain visually stuck as pending.
