@@ -701,6 +701,7 @@ export function useGenealogyStore() {
   // Reconcile both queue sources from Supabase while the Admin app is visible.
   useEffect(() => {
     if (role !== 'admin' || !isSupabaseConfigured || !supabase) return;
+    const sb = supabase;
 
     let active = true;
     let inFlight = false;
@@ -709,8 +710,8 @@ export function useGenealogyStore() {
       inFlight = true;
       try {
         const [requestsRes, mediaRes] = await Promise.all([
-          supabase.from('pending_requests').select('*').order('ts', { ascending: true }).limit(2000),
-          supabase.from('member_media').select('*').order('created_at', { ascending: true }).limit(5000),
+          sb.from('pending_requests').select('*').order('ts', { ascending: true }).limit(2000),
+          sb.from('member_media').select('*').order('created_at', { ascending: true }).limit(5000),
         ]);
         if (!active) return;
         if (!requestsRes.error && requestsRes.data) {
