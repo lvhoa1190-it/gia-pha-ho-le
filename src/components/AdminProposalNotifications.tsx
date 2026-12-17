@@ -11,6 +11,14 @@ type AdminNotice = {
 };
 
 const STORAGE_KEY = 'gia_pha_admin_notice_seen_v1';
+const NOTICES_KEY = 'gia_pha_admin_notice_items_v1';
+
+function readNotices(): AdminNotice[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(NOTICES_KEY) || '[]');
+    return Array.isArray(value) ? value.filter((x) => x && typeof x.id === 'string') : [];
+  } catch { return []; }
+}
 
 function readSeen(): string[] {
   try {
@@ -28,7 +36,7 @@ export function AdminProposalNotifications({
   members: Member[];
   onOpenQueue: () => void;
 }) {
-  const [notices, setNotices] = useState<AdminNotice[]>([]);
+  const [notices, setNotices] = useState<AdminNotice[]>(readNotices);
   const [seen, setSeen] = useState<string[]>(readSeen);
   const [open, setOpen] = useState(false);
 
@@ -64,8 +72,15 @@ export function AdminProposalNotifications({
       }
     }
 
-    setNotices(next.sort((a, b) => b.createdAt - a.createdAt));
-  }, [members]);
+    setNotices((previous) => {
+      const merged = new Map<string, AdminNotice>();
+      for (const notice of previous) if (!seen.includes(notice.id)) merged.set(notice.id, notice);
+      for (const notice of next) if (!seen.includes(notice.id)) merged.set(notice.id, notice);
+      const result = Array.from(merged.values()).sort((a, b) => b.createdAt - a.createdAt).slice(0, 100);
+      try { localStorage.setItem(NOTICES_KEY, JSON.stringify(result)); } catch { /* storage may be unavailable */ }
+      return result;
+    });
+  }, [members, seen]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -91,7 +106,11 @@ export function AdminProposalNotifications({
   const markAllSeen = () => {
     const next = Array.from(new Set([...seen, ...notices.map((notice) => notice.id)])).slice(-500);
     setSeen(next);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* storage may be unavailable */ }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      localStorage.setItem(NOTICES_KEY, JSON.stringify([]));
+    } catch { /* storage may be unavailable */ }
+    setNotices([]);
   };
 
   if (!supabase) return null;
