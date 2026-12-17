@@ -1267,7 +1267,7 @@ export function App() {
         key={selectedMember?.id ?? 'none'}
         member={selectedMember}
         allMembers={store.members}
-        pendingRequests={store.pendingOnly}
+        pendingRequests={store.requests}
         role={store.role}
         media={selectedMember ? store.media.filter((x) => x.member_id === selectedMember.id) : []}
         stories={selectedMember ? store.stories.filter((x) => x.member_id === selectedMember.id) : []}
