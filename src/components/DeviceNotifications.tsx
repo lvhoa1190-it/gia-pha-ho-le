@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bell, Check, CheckCheck, X } from 'lucide-react';
+import { Bell, Check, CheckCheck, Heart, X } from 'lucide-react';
 import { deviceIdentity, supabase } from '../lib/supabase';
 import type { Member } from '../types/genealogy';
 
@@ -119,6 +119,12 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                       </button>
                     </p>
                     {item.note && <p className="mt-1 text-xs text-stone-600">Ghi chú của bạn: {item.note}</p>}
+                    {item.notification_type === 'PHOTO_DELETE' && item.status === 'REJECTED' && (
+                      <div className="mt-2 flex items-start gap-2 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-xs leading-relaxed text-rose-800">
+                        <Heart className="mt-0.5 h-4 w-4 shrink-0 fill-rose-400 text-rose-500" />
+                        <span>Cần thêm thời gian để xác minh thông tin trước khi xét duyệt. Vui lòng liên hệ Admin.</span>
+                      </div>
+                    )}
                     <p className="mt-1 text-[10px] text-stone-400">{new Date(item.created_at).toLocaleString('vi-VN')}</p>
                     <button
                       type="button"
