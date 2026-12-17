@@ -150,6 +150,9 @@ export interface PendingRequest {
   changes: Record<string, FieldDelta>;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   created_at: string;
+  /** Nhận diện trình duyệt gửi đề xuất; khóa băm dùng để gửi thông báo riêng. */
+  device_id?: string;
+  device_token_hash?: string;
 }
 
 export type UserRole = 'guest' | 'member' | 'admin';
