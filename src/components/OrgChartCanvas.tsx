@@ -278,22 +278,16 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     }
   }, [layout, centerOnRoot, singleDoi, viewportSize.width, centerTick]);
 
-  // On a fresh load, center the complete visible tree beneath the fixed title banner.
-  // The explicit "Cụ Tổ / Gốc nhánh" control still uses centerOnRoot().
+  // On a fresh load, use the exact same centering behavior as the
+  // Crosshair control ("Về Cụ Tổ / Gốc nhánh") so the initial view matches
+  // the user's known-good manual centering action.
   const didInitCenterRef = useRef(false);
   useEffect(() => {
     if (!didInitCenterRef.current && layout.cards.length > 0) {
-      const el = containerRef.current;
-      const vw = el?.clientWidth || viewportSize.width;
-      const targetScale = savedScale(vw) ?? (vw < 640 ? 0.9 : 1.0);
       didInitCenterRef.current = true;
-      setTransform({
-        x: (vw - layout.bounds.width * targetScale) / 2,
-        y: 76,
-        scale: targetScale,
-      });
+      centerOnRoot(layout);
     }
-  }, [layout, viewportSize.width]);
+  }, [layout, centerOnRoot]);
 
   // Do not recenter on the root during the first render: that would override
   // the full-tree centering above immediately after a page refresh.
