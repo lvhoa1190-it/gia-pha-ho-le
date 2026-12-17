@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import { deviceIdentity, supabase } from '../lib/supabase';
+import type { Member } from '../types/genealogy';
 
 type DeviceNotification = {
   id: string;
@@ -14,10 +15,14 @@ type DeviceNotification = {
   read_at: string | null;
 };
 
-export function DeviceNotifications() {
+type Props = {
+  members: Member[];
+  onOpenMember: (member: Member) => void;
+};
+
+export function DeviceNotifications({ members, onOpenMember }: Props) {
   const [items, setItems] = useState<DeviceNotification[]>([]);
   const [open, setOpen] = useState(false);
-  const [latestAlert, setLatestAlert] = useState<DeviceNotification | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -58,42 +63,22 @@ export function DeviceNotifications() {
     }
   }, []);
 
-  useEffect(() => {
-    if (!items.length) return;
-    const newest = items[0];
-    if (!newest.read_at && !open) {
-      setLatestAlert((current) => current?.id === newest.id ? current : newest);
-    }
-  }, [items, open]);
+  const openMemberFromNotice = async (item: DeviceNotification) => {
+    const name = (item.target_name || '').trim().toLocaleLowerCase('vi-VN');
+    const member = members.find((candidate) =>
+      candidate.ho_ten.trim().toLocaleLowerCase('vi-VN') === name
+    );
+    await markRead(item);
+    setOpen(false);
+    if (member) onOpenMember(member);
+  };
 
   if (!supabase) return null;
 
   return (
     <>
-      {latestAlert && !open && (
-        <div className="fixed bottom-20 right-4 z-[70] w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-amber-300 bg-white p-3 shadow-xl">
-          <div className="flex items-start gap-2">
-            <Bell className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-bold text-stone-900">
-                {latestAlert.status === 'APPROVED' ? 'Đề xuất đã được duyệt' : 'Đề xuất chưa được duyệt'}
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-stone-700">
-                {latestAlert.target_name || 'Thông tin thành viên'} · {latestAlert.status === 'APPROVED' ? 'Đã chấp thuận' : 'Đã từ chối'}
-              </p>
-              <button type="button" onClick={() => { setOpen(true); setLatestAlert(null); }} className="mt-2 text-xs font-bold text-red-800 underline">
-                Xem thông báo
-              </button>
-            </div>
-            <button type="button" aria-label="Đóng thông báo" onClick={() => setLatestAlert(null)} className="rounded p-1 text-stone-500 hover:bg-stone-100">
-              <X size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-
       {open && (
-        <section className="fixed bottom-20 right-4 z-[70] flex max-h-[min(70vh,34rem)] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl">
+        <section className="fixed right-4 top-20 z-[70] flex max-h-[min(70vh,34rem)] w-[min(23rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xl">
           <header className="flex items-center justify-between border-b border-stone-100 bg-amber-50 px-4 py-3">
             <div>
               <h2 className="text-sm font-extrabold text-stone-900">Thông báo của thiết bị này</h2>
@@ -104,10 +89,10 @@ export function DeviceNotifications() {
             </button>
           </header>
           <div className="overflow-y-auto">
-            {items.length === 0 ? (
-              <p className="p-5 text-center text-sm text-stone-500">Chưa có thông báo nào.</p>
-            ) : items.map((item) => (
-              <article key={item.id} className={`border-b border-stone-100 p-3 ${item.read_at ? 'bg-white' : 'bg-amber-50/70'}`}>
+            {items.filter((item) => !item.read_at).length === 0 ? (
+              <p className="p-5 text-center text-sm text-stone-500">Không còn thông báo chưa xem.</p>
+            ) : items.filter((item) => !item.read_at).map((item) => (
+              <article key={item.id} className="border-b border-stone-100 bg-amber-50/70 p-3">
                 <div className="flex items-start gap-2">
                   {item.status === 'APPROVED'
                     ? <Check className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
@@ -117,16 +102,28 @@ export function DeviceNotifications() {
                       {item.status === 'APPROVED' ? 'Đề xuất đã được duyệt' : 'Đề xuất bị từ chối'}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-stone-700">
-                      Hồ sơ: <strong>{item.target_name || 'Thành viên'}</strong>
+                      Hồ sơ:{' '}
+                      <button
+                        type="button"
+                        onClick={() => void openMemberFromNotice(item)}
+                        className="font-bold text-red-900 underline decoration-dotted underline-offset-2"
+                      >
+                        {item.target_name || 'Thành viên'}
+                      </button>
                     </p>
                     {item.note && <p className="mt-1 text-xs text-stone-600">Ghi chú của bạn: {item.note}</p>}
                     <p className="mt-1 text-[10px] text-stone-400">{new Date(item.created_at).toLocaleString('vi-VN')}</p>
-                  </div>
-                  {!item.read_at && (
-                    <button type="button" title="Đánh dấu đã đọc" onClick={() => void markRead(item)} className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100">
-                      <CheckCheck size={16} />
+                    <button
+                      type="button"
+                      onClick={() => void markRead(item)}
+                      className="mt-2 text-[11px] font-semibold text-stone-600 underline"
+                    >
+                      Đánh dấu đã xem
                     </button>
-                  )}
+                  </div>
+                  <button type="button" title="Đánh dấu đã xem" onClick={() => void markRead(item)} className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100">
+                    <CheckCheck size={16} />
+                  </button>
                 </div>
               </article>
             ))}
@@ -134,15 +131,17 @@ export function DeviceNotifications() {
         </section>
       )}
 
-      <button
-        type="button"
-        aria-label="Mở thông báo"
-        onClick={() => { setOpen((value) => !value); setLatestAlert(null); }}
-        className="fixed bottom-4 right-4 z-[65] flex h-12 w-12 items-center justify-center rounded-full bg-red-900 text-white shadow-xl ring-2 ring-white transition hover:bg-red-800"
-      >
-        <Bell size={21} />
-        {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold text-red-950">{unreadCount > 9 ? '9+' : unreadCount}</span>}
-      </button>
+      {unreadCount > 0 && (
+        <button
+          type="button"
+          aria-label="Mở thông báo chưa xem"
+          onClick={() => setOpen((value) => !value)}
+          className="fixed right-4 top-4 z-[65] flex h-12 w-12 items-center justify-center rounded-full bg-red-900 text-white shadow-xl ring-2 ring-white transition hover:bg-red-800"
+        >
+          <Bell size={21} />
+          <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-extrabold text-red-950">{unreadCount > 9 ? '9+' : unreadCount}</span>
+        </button>
+      )}
     </>
   );
 }
