@@ -297,20 +297,11 @@ export function App() {
         : store.members;
     return upcomingAnniversaries(pool, 30);
   }, [store.gioSelectedIds, store.members, store.role]);
-  const [gioBannerDismissed, setGioBannerDismissed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('gia_pha_gio_banner_dismissed') === new Date().toDateString();
-    } catch {
-      return false;
-    }
-  });
+  // Chỉ ẩn banner trong phiên mở ứng dụng hiện tại.
+  // Khi tải lại hoặc mở ứng dụng lần sau, banner tự hiện lại nếu còn giỗ sắp tới.
+  const [gioBannerDismissed, setGioBannerDismissed] = useState(false);
   const dismissGioBanner = () => {
     setGioBannerDismissed(true);
-    try {
-      localStorage.setItem('gia_pha_gio_banner_dismissed', new Date().toDateString());
-    } catch {
-      /* ignore */
-    }
   };
   // Điện thoại: danh sách giỗ xổ xuống + panel "Hướng dẫn hiển thị" xổ xuống.
   const [gioListOpen, setGioListOpen] = useState(false);
