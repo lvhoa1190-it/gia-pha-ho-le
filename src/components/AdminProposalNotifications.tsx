@@ -43,10 +43,12 @@ function readSeen(): string[] {
 export function AdminProposalNotifications({
   members,
   queueCount,
+  queueOpen,
   onOpenQueue,
 }: {
   members: Member[];
   queueCount: number;
+  queueOpen: boolean;
   onOpenQueue: () => void;
 }) {
   const [notices, setNotices] = useState<AdminNotice[]>(readNotices);
@@ -164,6 +166,12 @@ export function AdminProposalNotifications({
     } catch { /* storage may be unavailable */ }
     setNotices([]);
   };
+
+  // The FIFO approval modal itself is also a place where Admin has seen the queue.
+  // Mark current and subsequently loaded notices as read while that modal stays open.
+  useEffect(() => {
+    if (queueOpen && notices.length > 0) markAllSeen();
+  }, [queueOpen, notices]);
 
   if (!supabase) return null;
 
