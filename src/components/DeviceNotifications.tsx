@@ -66,7 +66,6 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
   }, []);
 
   const openMemberFromNotice = async (item: DeviceNotification) => {
-    // Mã hồ sơ được lưu trực tiếp trong thông báo; không cần đọc pending_requests.
     const member = item.target_id
       ? members.find((candidate) => candidate.id === item.target_id)
       : undefined;
@@ -74,6 +73,34 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
     await markRead(item);
     setOpen(false);
     onOpenMember(member);
+  };
+
+  const titleFor = (item: DeviceNotification) => {
+    if (item.notification_type === 'PHOTO_DELETE') {
+      return item.status === 'APPROVED' ? 'Đề xuất xóa ảnh đã được duyệt' : 'Admin đã quyết định giữ ảnh';
+    }
+    if (item.notification_type === 'CONFIRMATION') {
+      return item.status === 'APPROVED' ? 'Xác nhận cả họ đã được duyệt' : 'Admin đã gỡ xác nhận cả họ';
+    }
+    return item.status === 'APPROVED' ? 'Đề xuất của bạn đã được Admin chấp nhận' : 'Đề xuất của bạn chưa được Admin chấp nhận';
+  };
+
+  const decisionTextFor = (item: DeviceNotification) => {
+    if (item.notification_type === 'PHOTO_DELETE' && item.status === 'REJECTED') {
+      return 'Admin quyết định giữ lại ảnh, không duyệt xóa. Cần thêm thời gian để xác minh thông tin trước khi xét duyệt. Vui lòng liên hệ Admin.';
+    }
+    if (item.notification_type === 'PHOTO_DELETE' && item.status === 'APPROVED') {
+      return 'Admin đã chấp nhận yêu cầu xóa ảnh.';
+    }
+    if (item.notification_type === 'CONFIRMATION' && item.status === 'APPROVED') {
+      return 'Admin đã xem xét và duyệt xác nhận cả họ.';
+    }
+    if (item.notification_type === 'CONFIRMATION' && item.status === 'REJECTED') {
+      return 'Admin đã gỡ trạng thái xác nhận cả họ. Vui lòng liên hệ Admin nếu cần biết thêm thông tin.';
+    }
+    return item.status === 'APPROVED'
+      ? 'Admin đã xem xét và chấp nhận đề xuất của bạn.'
+      : 'Admin chưa chấp nhận đề xuất này. Vui lòng liên hệ Admin để biết thêm thông tin.';
   };
 
   if (!supabase) return null;
@@ -103,11 +130,7 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-stone-900">
                       <Heart className="mr-1 inline h-4 w-4 fill-rose-400 text-rose-500 align-[-3px]" />
-                      {item.notification_type === 'PHOTO_DELETE'
-                        ? (item.status === 'APPROVED' ? 'Đề xuất xóa ảnh đã được duyệt' : 'Admin đã quyết định giữ ảnh')
-                        : item.notification_type === 'CONFIRMATION'
-                          ? (item.status === 'APPROVED' ? 'Xác nhận cả họ đã được duyệt' : 'Admin đã gỡ xác nhận cả họ')
-                          : (item.status === 'APPROVED' ? 'Đề xuất đã được duyệt' : 'Đề xuất bị từ chối')}
+                      {titleFor(item)}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-stone-700">
                       Hồ sơ:{' '}
@@ -119,12 +142,15 @@ export function DeviceNotifications({ members, onOpenMember }: Props) {
                         {item.target_name || 'Thành viên'}
                       </button>
                     </p>
-                    {item.note && <p className="mt-1 text-xs text-stone-600">Ghi chú của bạn: {item.note}</p>}
-                    {item.notification_type === 'PHOTO_DELETE' && item.status === 'REJECTED' && (
-                      <div className="mt-2 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2 text-xs leading-relaxed text-rose-800">
-                        Cần thêm thời gian để xác minh thông tin trước khi xét duyệt. Vui lòng liên hệ Admin.
-                      </div>
-                    )}
+                    {item.sender_name && <p className="mt-1 text-xs text-stone-600">Người đề xuất: {item.sender_name}</p>}
+                    <p className="mt-1 text-xs leading-relaxed text-stone-600">Ghi chú của bạn: {item.note?.trim() || 'Không có ghi chú.'}</p>
+                    <div className={`mt-2 rounded-xl border px-3 py-2 text-xs leading-relaxed ${
+                      item.status === 'APPROVED'
+                        ? 'border-emerald-100 bg-emerald-50 text-emerald-800'
+                        : 'border-rose-100 bg-rose-50 text-rose-800'
+                    }`}>
+                      {decisionTextFor(item)}
+                    </div>
                     <p className="mt-1 text-[10px] text-stone-400">{new Date(item.created_at).toLocaleString('vi-VN')}</p>
                     <button
                       type="button"
