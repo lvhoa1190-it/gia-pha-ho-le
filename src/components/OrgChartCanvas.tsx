@@ -273,14 +273,22 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     }
   }, [layout, centerOnRoot, singleDoi, viewportSize.width, centerTick]);
 
-  // Center on initial mount and when focusedRootId changes
+  // On a fresh load, center the complete visible tree beneath the fixed title banner.
+  // The explicit "Cụ Tổ / Gốc nhánh" control still uses centerOnRoot().
   const didInitCenterRef = useRef(false);
   useEffect(() => {
     if (!didInitCenterRef.current && layout.cards.length > 0) {
+      const el = containerRef.current;
+      const vw = el?.clientWidth || viewportSize.width;
+      const targetScale = savedScale(vw) ?? (vw < 640 ? 0.9 : 1.0);
       didInitCenterRef.current = true;
-      centerOnRoot(layout);
+      setTransform({
+        x: (vw - layout.bounds.width * targetScale) / 2,
+        y: 76,
+        scale: targetScale,
+      });
     }
-  }, [centerOnRoot, layout]);
+  }, [layout, viewportSize.width]);
 
   useEffect(() => {
     if (didInitCenterRef.current) {
