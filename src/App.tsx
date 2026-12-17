@@ -835,19 +835,12 @@ export function App() {
             {/* ADMIN EXCLUSIVE CONTROLS (Strictly hidden from Guest & Member!) */}
             {store.role === 'admin' && (
               <>
-                {/* FIFO Approval Queue & Password Config */}
-                <button
-                  type="button"
-                  onClick={() => { setApprovalInitialTab('PENDING'); setApprovalModalOpen(true); }}
-                  className="relative px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                  title="Phê duyệt hàng chờ FIFO & Đổi mật khẩu"
-                >
-                  <Bell className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Duyệt</span>
-                  <span className="px-1.5 py-0.2 rounded-full bg-red-900 text-white text-[10px]">
-                    {store.pendingOnly.length + anhChoXoa(store.media).length}
-                  </span>
-                </button>
+                {/* FIFO Approval Queue + notification panel in the existing bell */}
+                <AdminProposalNotifications
+                  members={store.members}
+                  queueCount={store.pendingOnly.length + anhChoXoa(store.media).length}
+                  onOpenQueue={() => { setApprovalInitialTab('PENDING'); setApprovalModalOpen(true); }}
+                />
 
                 {/* 16/12/2026 anh Hán: nút riêng mở thẳng Đổi mật khẩu cả hai */}
                 <button
@@ -1552,7 +1545,7 @@ export function App() {
       />
 
       {store.role === 'member' && <DeviceNotifications members={store.members} onOpenMember={(member) => jumpAndFocusMember(member, true)} />}
-      {store.role === 'admin' && <AdminProposalNotifications members={store.members} onOpenQueue={() => { setApprovalInitialTab('PENDING'); setApprovalModalOpen(true); }} />}
+
 
       {/* Toast Notification */}
       {store.toast && (
