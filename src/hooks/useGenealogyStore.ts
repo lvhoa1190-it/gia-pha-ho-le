@@ -697,6 +697,52 @@ export function useGenealogyStore() {
     };
   }, [bundledMembers, showToast]);
 
+  // Admin queue safety refresh: realtime can occasionally miss an event or subscribe late.
+  // Reconcile both queue sources from Supabase while the Admin app is visible.
+  useEffect(() => {
+    if (role !== 'admin' || !isSupabaseConfigured || !supabase) return;
+
+    let active = true;
+    let inFlight = false;
+    const refreshAdminQueue = async () => {
+      if (!active || inFlight || document.visibilityState !== 'visible') return;
+      inFlight = true;
+      try {
+        const [requestsRes, mediaRes] = await Promise.all([
+          supabase.from('pending_requests').select('*').order('ts', { ascending: true }).limit(2000),
+          supabase.from('member_media').select('*').order('created_at', { ascending: true }).limit(5000),
+        ]);
+        if (!active) return;
+        if (!requestsRes.error && requestsRes.data) {
+          setRequests((requestsRes.data as PendingRequest[]).map(normalizePendingRequest));
+        }
+        if (!mediaRes.error && mediaRes.data) {
+          const refreshedMedia = await resolveMediaUrls(mediaRes.data.map(normalizeMediaRow));
+          if (active) setMedia(refreshedMedia);
+        }
+      } catch (error) {
+        console.warn('Admin queue refresh failed:', error);
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    void refreshAdminQueue();
+    const timer = window.setInterval(() => void refreshAdminQueue(), 5000);
+    const onFocus = () => void refreshAdminQueue();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refreshAdminQueue();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [role, isSupabaseConfigured]);
+
   const pushUndo = useCallback((label: string, snapshot: Member[]) => {
     setUndoStack((prev) => [
       { label, timestamp: Date.now(), previousMembers: snapshot.map((m) => ({ ...m })) },
