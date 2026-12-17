@@ -20,6 +20,8 @@ function installAudioUnlock() {
   window.addEventListener('keydown', unlock);
 }
 
+installAudioUnlock();
+
 export function playNotificationChime() {
   installAudioUnlock();
   if (!audioContext || audioContext.state !== 'running') return;
