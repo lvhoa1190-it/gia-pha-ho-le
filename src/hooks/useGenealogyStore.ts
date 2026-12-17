@@ -2016,7 +2016,7 @@ export function useGenealogyStore() {
       });
       showToast(`Đã từ chối đề xuất $.`, 'info');
     },
-    [editorName, persistLocal, reevaluateConfirmation, requests, showToast]
+    [editorName, members, persistLocal, reevaluateConfirmation, requests, showToast]
   );
 
   // Admin: Direct update 1 or many members (with Undo tracking).
