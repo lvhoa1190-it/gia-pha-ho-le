@@ -43,8 +43,7 @@ export const DEFAULT_COUPLET_RIGHT = 'Nhân Tâm Con Cháu Bồi Đắp Mãi V�
 // Ảnh nền trống chữ (017): app tự viết cuộn thư + câu đối đúng vị trí cuộn thư và cột câu đối.
 export function drawPosterTitle(ctx: Ctx, members: Member[], text?: PosterTextSettings) {
   const root = [...members].sort((a, b) => a.doi - b.doi)[0];
-  // Bản triển khai riêng cho dòng tộc Họ Lê: không lấy ten_ho từ dữ liệu mẫu (Họ Mẫu).
-  const surname = 'LÊ';
+  const surname = (text?.ten_ho?.trim() || (root?.ho_ten ?? '').trim().split(/\s+/)[0] || '').toUpperCase();
   const hasPrintedFrame = Boolean(text?.khungCoSanChu);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#7f1d1d';
   const titleCx = (POSTER_TITLE_ZONE.x0 + POSTER_TITLE_ZONE.x1) / 2;
