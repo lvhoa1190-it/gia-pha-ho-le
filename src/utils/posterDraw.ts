@@ -50,8 +50,31 @@ export function drawPosterTitle(ctx: Ctx, members: Member[], text?: PosterTextSe
   const line2 = surname ? `HỌ ${surname}` : '';
 
   if (hasPrintedFrame) {
-    // Khung đã có chữ in sẵn: tuyệt đối không vẽ chữ đè.
-    // Tên họ phải được thay trực tiếp trong ảnh nền, không phủ thêm canvas text.
+    // Giữ nguyên dòng tiêu đề có sẵn trên chiếu thư; che riêng họ mẫu
+    // và in lại HỌ LÊ theo mẫu chữ đen, đậm, tĩnh để dùng cho bản in.
+    const patchX = POSTER_TITLE_ZONE.x0 + 26;
+    const patchY = POSTER_TITLE_ZONE.line2Y - 23;
+    const patchW = POSTER_TITLE_ZONE.x1 - POSTER_TITLE_ZONE.x0 - 52;
+    const patchH = 42;
+    const paper = ctx.createLinearGradient(0, patchY, 0, patchY + patchH);
+    paper.addColorStop(0, '#f4dda2');
+    paper.addColorStop(0.5, '#f8e9bd');
+    paper.addColorStop(1, '#efd394');
+    ctx.save();
+    ctx.fillStyle = paper;
+    ctx.fillRect(patchX, patchY, patchW, patchH);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#17120f';
+    let size = 34;
+    const font = (n: number) => { ctx.font = `900 ${n}px "Barlow Semi Condensed", "Arial Narrow", "Be Vietnam Pro", sans-serif`; };
+    font(size);
+    while (size > 16 && ctx.measureText(line2).width > patchW - 12) {
+      size -= 1;
+      font(size);
+    }
+    ctx.fillText(line2, titleCx, POSTER_TITLE_ZONE.line2Y);
+    ctx.restore();
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     return;
   }
