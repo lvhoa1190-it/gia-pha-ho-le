@@ -495,7 +495,7 @@ export function App() {
         <ConfirmationPage
           rootId={confirmationRootId}
           members={store.members}
-          pendingRequests={store.pendingOnly}
+          pendingRequests={store.requests}
           available={store.confirmationAvailable}
           loading={store.loading}
           onSubmitDung={(member, byName) => store.confirmMember(member, byName)}
