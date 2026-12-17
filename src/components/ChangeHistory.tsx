@@ -301,9 +301,12 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
           <button
             type="button"
             onClick={() => void load()}
-            className="px-4 py-1.5 rounded-lg bg-red-800 hover:bg-red-900 text-white font-bold cursor-pointer"
+            disabled={state === 'loading'}
+            title="Áp dụng bộ lọc và tải lại dữ liệu mới nhất"
+            className="px-4 py-1.5 rounded-lg bg-red-800 hover:bg-red-900 disabled:opacity-50 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
-            Lọc
+            <RefreshCw className={`w-3.5 h-3.5 ${state === 'loading' ? 'animate-spin' : ''}`} />
+            Lọc / Làm mới
           </button>
         </div>
 
