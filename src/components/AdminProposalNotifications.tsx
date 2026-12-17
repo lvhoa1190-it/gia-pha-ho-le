@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, ClipboardList, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { playNotificationChime } from '../utils/notificationSound';
 import type { Member, MemberMedia, PendingRequest } from '../types/genealogy';
 
 type AdminNotice = {
@@ -41,6 +42,7 @@ export function AdminProposalNotifications({
   const [notices, setNotices] = useState<AdminNotice[]>(readNotices);
   const [seen, setSeen] = useState<string[]>(readSeen);
   const [open, setOpen] = useState(false);
+  const knownIdsRef = useRef<Set<string> | null>(null);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -73,6 +75,12 @@ export function AdminProposalNotifications({
         });
       }
     }
+
+    const nextIds = new Set(next.map((notice) => notice.id));
+    if (knownIdsRef.current && Array.from(nextIds).some((id) => !knownIdsRef.current!.has(id))) {
+      playNotificationChime();
+    }
+    knownIdsRef.current = nextIds;
 
     setNotices((previous) => {
       const merged = new Map<string, AdminNotice>();
