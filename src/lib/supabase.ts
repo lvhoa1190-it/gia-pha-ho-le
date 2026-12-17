@@ -51,6 +51,7 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
       global: {
         headers: {
           'x-device-token': deviceIdentity.token,
+          'x-device-id': deviceIdentity.id,
         },
       },
       realtime: {
