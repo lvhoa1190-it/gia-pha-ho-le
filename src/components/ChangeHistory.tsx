@@ -195,7 +195,18 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
     fetchMemberChanges(member.id)
       .then((res) => {
         if (cancelled) return;
-        setRows(role === 'member' ? res.rows.filter((row) => row.source !== 'xoa-anh-admin-tu-xoa') : res.rows);
+        // Thành viên chỉ xem nhật ký phát sinh từ đề xuất/xác nhận của thành viên.
+        // Các thao tác Admin trực tiếp (sửa/thêm/xóa, nhập CSV, hoàn tác...) chỉ Admin được xem.
+        const memberVisibleSources = new Set([
+          'approve_request',
+          'member_confirm',
+          'xoa-anh-member',
+          'xoa-anh-admin-da-duyet',
+          'xoa-anh-admin-tu-choi',
+        ]);
+        setRows(role === 'member'
+          ? res.rows.filter((row) => memberVisibleSources.has(row.source))
+          : res.rows);
         setState(res.available ? 'ready' : 'unavailable');
       })
       .catch(() => {
