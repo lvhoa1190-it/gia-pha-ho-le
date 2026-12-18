@@ -1473,6 +1473,10 @@ export function App() {
             onChangePassword={store.changePassword}
             onUpdateReminderSettings={store.updateReminderSettings}
             initialTab={approvalInitialTab}
+            onOpenMember={(member) => {
+              setApprovalModalOpen(false);
+              jumpAndFocusMember(member, true);
+            }}
             onClose={() => setApprovalModalOpen(false)}
           />
 
