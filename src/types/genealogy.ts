@@ -148,7 +148,7 @@ export interface PendingRequest {
   note: string;
   by: string;
   changes: Record<string, FieldDelta>;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
   created_at: string;
   /** Nhận diện trình duyệt gửi đề xuất; khóa băm dùng để gửi thông báo riêng. */
   device_id?: string;
