@@ -203,6 +203,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
           'approve_request',
           'member_confirm',
           'avatar-member',
+          'mo-member',
           'thay-mo-member',
           'xoa-anh-member',
           'xoa-anh-admin-da-duyet',
