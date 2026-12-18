@@ -407,11 +407,14 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          // Mở hồ sơ gốc có liên quan; đề xuất thêm con/vợ dùng target_id
-                          // là cha/chồng được chọn lúc gửi đề xuất.
-                          const relatedMember = target
-                            ?? byId.get(String(req.changes.id_bo?.new ?? ''))
-                            ?? byId.get(String(req.changes.id_chong?.new ?? ''));
+                          // Đề xuất thêm con/vợ lưu mã hồ sơ gốc riêng để luôn mở đúng
+                          // cha hoặc chồng, kể cả khi target_id không trỏ tới hồ sơ đã có.
+                          const relatedMember = isCreateNew
+                            ? byId.get(String(req.changes._related_member_id?.new ?? ''))
+                              ?? byId.get(String(req.changes.id_bo?.new ?? ''))
+                              ?? byId.get(String(req.changes.id_chong?.new ?? ''))
+                              ?? target
+                            : target;
                           if (relatedMember) onOpenMember?.(relatedMember);
                         }}
                         className="mx-4 mt-3 inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900 underline underline-offset-2 hover:bg-sky-100 cursor-pointer"
