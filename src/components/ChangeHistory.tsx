@@ -275,6 +275,9 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
                 <span className="text-stone-500">{formatChangeTime(new Date(entry.timestamp).toISOString())}</span>
               </div>
               <p className="text-stone-600">Người đề xuất: <strong>{entry.request.by || 'Chưa rõ'}</strong></p>
+              {entry.request.type !== 'THEM_NGUOI' && (
+                <p className="text-stone-600">Người sửa: <strong>{entry.request.by || 'Chưa rõ'}</strong></p>
+              )}
               {entry.event === 'reviewed' && entry.request.reviewed_by && (
                 <p className="text-stone-600">Người xử lý: <strong>Admin ({entry.request.reviewed_by})</strong></p>
               )}
