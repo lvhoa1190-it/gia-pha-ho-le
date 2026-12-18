@@ -2035,7 +2035,9 @@ export function useGenealogyStore() {
       );
       // Cập nhật theo state mới nhất để không làm mất đề xuất khác vừa tới.
       setRequests((current) =>
-        current.map((r) => r.req_id === req.req_id ? { ...r, status: 'APPROVED' as const } : r),
+        current.map((r) => r.req_id === req.req_id
+          ? { ...r, status: 'APPROVED' as const, reviewed_by: approveAdminName, reviewed_at: reviewedAt }
+          : r),
       );
 
       if (isSupabaseConfigured && supabase) {
@@ -2118,7 +2120,9 @@ export function useGenealogyStore() {
       );
       // Cập nhật theo state mới nhất để không làm mất đề xuất khác vừa tới.
       setRequests((current) =>
-        current.map((r) => r.req_id === req.req_id ? { ...r, status: 'REJECTED' as const } : r),
+        current.map((r) => r.req_id === req.req_id
+          ? { ...r, status: 'REJECTED' as const, reviewed_by: reviewer, reviewed_at: reviewedAt }
+          : r),
       );
 
       if (isSupabaseConfigured && supabase) {
