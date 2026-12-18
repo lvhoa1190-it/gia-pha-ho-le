@@ -14,6 +14,7 @@ import {
   CHANGE_LOG_NOT_ACTIVATED_MSG,
   changeSourceLabel,
   formatChangeValue,
+  loadEditorName,
 } from '../utils/changeLog';
 import type { MemberChangesResult } from '../hooks/useGenealogyStore';
 
@@ -145,6 +146,8 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   const [rows, setRows] = useState<MemberChange[]>([]);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
+  // Tên người thao tác lấy từ cache trình duyệt (mục “Bạn là ai”).
+  const cachedEditorName = loadEditorName();
   // Hiển thị đủ vòng đời đề xuất: đang chờ, đã duyệt và đã từ chối.
   const requestRows = pendingRequests.filter(
     (request) => request.target_id === member.id,
@@ -261,11 +264,14 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
                   : 'rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900'}>
                   {entry.event === 'reviewed'
                     ? entry.request.status === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối'
-                    : 'Đã gửi đề xuất'}
+                    : 'Đã gửi đề xuất chờ duyệt'}
                 </span>
                 <span className="text-stone-500">{formatChangeTime(new Date(entry.timestamp).toISOString())}</span>
               </div>
               <p className="text-stone-600">Người đề xuất: <strong>{entry.request.by || 'Chưa rõ'}</strong></p>
+              {entry.event === 'submitted' && (
+                <p className="text-stone-600">Người sửa: <strong>{cachedEditorName || 'Chưa có tên trong cache trình duyệt'}</strong></p>
+              )}
               {entry.event === 'reviewed' && entry.request.reviewed_by && (
                 <p className="text-stone-600">Người xử lý: <strong>Admin ({entry.request.reviewed_by})</strong></p>
               )}
