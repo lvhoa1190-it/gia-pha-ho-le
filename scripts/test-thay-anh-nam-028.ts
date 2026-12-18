@@ -44,7 +44,7 @@ check('bấm Thêm ở ô trống thì bỏ ảnh đang thay', mo.includes('setR
 check('gửi ảnh cũ khi thay', mo.includes('onAddGravePhoto(member.id, file, slot.label, old ?? undefined)'));
 const store = readFileSync('src/hooks/useGenealogyStore.ts', 'utf8');
 check('store nhận ảnh cũ để thay', store.includes('async (memberId: string, file: File, caption: string, replace?: MemberMedia)'));
-check('Admin thay: gỡ ảnh cũ', store.includes("isAdminReplace && replace && !oldRemovedFirst") && store.includes(".delete().eq('id', replace.id)"));
+check('Admin thay: gỡ ảnh cũ qua RPC có ghi tên Admin', store.includes("isAdminReplace && replace && !oldRemovedFirst") && store.includes("sb.rpc('xoa_anh_admin_truc_tiep'") && store.includes("p_media_id: replace.id, p_ten_admin: ten") && store.includes('await deleteMediaFile(replace.url)'));
 check('Thành viên thay: báo ảnh cũ chờ Admin', store.includes('Đã thay ảnh. Ảnh cũ chờ Admin gỡ.'));
 
 // 4. Năm sinh, năm mất: chỉ hiện năm.
