@@ -73,7 +73,8 @@ const ChangeRow: React.FC<{
   restoring?: boolean;
   onRestore?: (change: MemberChange) => void;
   onMemberClick?: () => void;
-}> = ({ change, memberName, onMemberClick, canRestore, restoring, onRestore }) => (
+  memberLabel?: string;
+}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore }) => (
   <div className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
       <span className="font-bold text-stone-900">{mediaActionLabel(change) ?? fieldLabel(change.field)}</span>
@@ -84,7 +85,7 @@ const ChangeRow: React.FC<{
     </div>
     {memberName && (
       <div className="rounded-md bg-red-50 px-2 py-1 text-red-900 break-words">
-        Người có thay đổi:{' '}
+        {memberLabel}{' '}
         <button type="button" onClick={onMemberClick} disabled={!onMemberClick}
           className="font-bold underline underline-offset-2 hover:text-red-700 disabled:no-underline disabled:cursor-default cursor-pointer"
           title="Mở hồ sơ thành viên này">
@@ -315,6 +316,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
 interface ModalProps {
   open: boolean;
   members: Member[];
+  pendingRequests: PendingRequest[];
   fetchChangeHistory: (filters: {
     fromDate?: string;
     toDate?: string;
@@ -330,6 +332,7 @@ interface ModalProps {
 export const ChangeHistoryModal: React.FC<ModalProps> = ({
   open,
   members,
+  pendingRequests,
   fetchChangeHistory,
   onClose,
   onOpenMember,
@@ -460,10 +463,45 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               <ChangeRow
                 key={c.id}
                 change={c}
-                memberName={`${nameById.get(c.member_id) ?? c.member_id} (${c.member_id})`}
+                memberName={(() => {
+                  const directMember = members.find((m) => m.id === c.member_id);
+                  if (directMember) return `${directMember.ho_ten} (${directMember.id})`;
+                  // Đề xuất thêm người bị hủy: mã người mới chưa có hồ sơ trong cây.
+                  // Mở hồ sơ cha/mẹ đã tồn tại để dòng nhật ký vẫn có đích bấm hữu ích.
+                  const cancelledAdd = c.source === 'huy-de-xuat-member'
+                    ? pendingRequests.find((request) =>
+                        request.type === 'THEM_NGUOI' &&
+                        request.target_id === c.member_id &&
+                        request.status === 'CANCELLED')
+                    : undefined;
+                  const relatedId = String(
+                    cancelledAdd?.changes?._related_member_id?.new ??
+                    cancelledAdd?.changes?.id_bo?.new ??
+                    cancelledAdd?.changes?.id_me?.new ??
+                    ''
+                  );
+                  const relatedMember = members.find((m) => m.id === relatedId);
+                  return relatedMember
+                    ? `${relatedMember.ho_ten} (${relatedMember.id}) — hồ sơ cha/mẹ liên quan`
+                    : `${c.member_id} (hồ sơ người mới đã hủy)`;
+                })()}
+                memberLabel={members.some((m) => m.id === c.member_id) ? 'Người có thay đổi:' : 'Hồ sơ liên quan:'}
                 onMemberClick={(() => {
-                  const member = members.find((m) => m.id === c.member_id);
-                  return member && onOpenMember ? () => onOpenMember(member) : undefined;
+                  const directMember = members.find((m) => m.id === c.member_id);
+                  if (directMember) return onOpenMember ? () => onOpenMember(directMember) : undefined;
+                  if (c.source !== 'huy-de-xuat-member') return undefined;
+                  const cancelledAdd = pendingRequests.find((request) =>
+                    request.type === 'THEM_NGUOI' &&
+                    request.target_id === c.member_id &&
+                    request.status === 'CANCELLED');
+                  const relatedId = String(
+                    cancelledAdd?.changes?._related_member_id?.new ??
+                    cancelledAdd?.changes?.id_bo?.new ??
+                    cancelledAdd?.changes?.id_me?.new ??
+                    ''
+                  );
+                  const relatedMember = members.find((m) => m.id === relatedId);
+                  return relatedMember && onOpenMember ? () => onOpenMember(relatedMember) : undefined;
                 })()}
               />
             ))}
