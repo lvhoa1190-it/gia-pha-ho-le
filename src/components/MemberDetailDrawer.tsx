@@ -232,7 +232,7 @@ export function MemberDetailDrawer({
         : '#0369a1';
 
   return (
-    <div className="fixed inset-0 z-40" onClick={onClose}>
+    <div className="fixed inset-0 z-[60]" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40" />
       <div
         className="absolute right-0 top-0 h-dvh w-full max-w-md bg-white shadow-2xl flex flex-col overflow-hidden"
