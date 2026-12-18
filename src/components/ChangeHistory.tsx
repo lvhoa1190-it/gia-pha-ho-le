@@ -98,9 +98,11 @@ const ChangeRow: React.FC<{
     <div className="text-stone-600">
       Người sửa: <strong>{/^Admin\s*\(/i.test(change.changed_by)
         ? change.changed_by
-        : /avatar-admin|mo-admin|admin.*(avatar|anh_mo)|xoa-anh-admin/i.test(change.field + ' ' + change.source) && change.changed_by
-          ? 'Admin (' + change.changed_by + ')'
-          : (change.changed_by || '(chưa ghi tên)')}</strong>
+        : /^(xoa-anh-admin-da-duyet|xoa-anh-admin-tu-choi)$/.test(change.source)
+          ? (change.changed_by || '(chưa ghi tên)')
+          : /avatar-admin|mo-admin|admin.*(avatar|anh_mo)|xoa-anh-admin/i.test(change.field + ' ' + change.source) && change.changed_by
+            ? 'Admin (' + change.changed_by + ')'
+            : (change.changed_by || '(chưa ghi tên)')}</strong>
       {change.confirmed_by && (
         <>
           {' '}• Người xác nhận / nguồn: <strong>{change.confirmed_by}</strong>
