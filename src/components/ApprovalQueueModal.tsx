@@ -290,7 +290,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                   const isLockedByEarlierSameTarget =
                     firstReqIdForTarget !== undefined && firstReqIdForTarget !== req.req_id;
 
-                  const entries = Object.entries(req.changes).filter(([k]) => k !== '_action');
+                  const entries = Object.entries(req.changes).filter(([k]) => !k.startsWith('_'));
                   // Nhận diện ảnh đại diện theo các tên trường có thể gặp trong đề xuất,
                   // đồng thời theo loại/ghi chú nếu nguồn đề xuất không gửi delta avatar_url.
                   const isAvatarChange =
