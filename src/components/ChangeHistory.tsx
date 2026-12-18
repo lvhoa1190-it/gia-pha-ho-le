@@ -273,7 +273,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
               {entry.event === 'reviewed' && entry.request.reviewed_by && (
                 <p className="text-stone-600">Người xử lý: <strong>Admin ({entry.request.reviewed_by})</strong></p>
               )}
-              {Object.entries(entry.request.changes || {}).filter(([field]) => field !== '_action').map(([field, delta]) => (
+              {Object.entries(entry.request.changes || {}).filter(([field]) => !field.startsWith('_')).map(([field, delta]) => (
                 <p key={field} className="break-words text-stone-600"><strong>{fieldLabel(field)}</strong>: {String(delta.old ?? '(trống)')} → <strong>{String(delta.new ?? '(trống)')}</strong></p>
               ))}
               {entry.request.note?.trim() && <p className="text-stone-600">Ghi chú: {entry.request.note}</p>}
