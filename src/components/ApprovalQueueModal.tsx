@@ -44,6 +44,8 @@ interface ApprovalQueueModalProps {
   onUpdateReminderSettings?: (email: string, daysBefore: number, printText?: { ten_ho: string; cau_doi_trai: string; cau_doi_phai: string }) => Promise<void>;
   /** 16/12/2026: nút Đổi mật khẩu riêng của Admin mở thẳng tab PASSWORDS. */
   initialTab?: 'PENDING' | 'HISTORY' | 'PASSWORDS';
+  /** Mở đúng hồ sơ thành viên được nhắc trong đề xuất. */
+  onOpenMember?: (member: Member) => void;
   onClose: () => void;
 }
 
@@ -60,6 +62,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
   onChangePassword,
   onUpdateReminderSettings,
   initialTab = 'PENDING',
+  onOpenMember,
   onClose,
 }) => {
   const [tab, setTab] = useState<'PENDING' | 'HISTORY' | 'PASSWORDS'>('PENDING');
@@ -285,6 +288,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                     firstReqIdForTarget !== undefined && firstReqIdForTarget !== req.req_id;
 
                   const entries = Object.entries(req.changes).filter(([k]) => k !== '_action');
+                  const isAvatarChange = entries.some(([field]) => field === 'avatar_url');
                   const reqResolutions = resolutions[req.req_id] ?? {};
                   const disputeCells = disputesForMember(pendingList, req.target_id);
                   const isDisputed = disputeCells.length > 0;
@@ -330,7 +334,20 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                                 ? `[Thêm mới] ${req.changes.ho_ten?.new || 'Người mới'}`
                                 : targetMissing
                                   ? `[Không tìm thấy người đích] ${req.target_id}`
-                                  : `${target?.ho_ten}`}
+                                  : isAvatarChange
+                                    ? <>
+                                        Người được đổi ảnh:{' '}
+                                        <button
+                                          type="button"
+                                          onClick={() => onOpenMember?.(target!)}
+                                          disabled={!onOpenMember}
+                                          className="font-bold text-red-900 underline underline-offset-2 hover:text-red-700 disabled:no-underline disabled:cursor-default cursor-pointer"
+                                          title="Mở hồ sơ thành viên này"
+                                        >
+                                          {target?.ho_ten} ({target?.id})
+                                        </button>
+                                      </>
+                                    : `${target?.ho_ten}`}
                             </span>
                             <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold">
                               {REQUEST_TYPE_LABELS[req.type] || req.type}
