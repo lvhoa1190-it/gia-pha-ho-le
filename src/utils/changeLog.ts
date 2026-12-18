@@ -130,6 +130,8 @@ export function changeSourceLabel(source: string): string {
     'photo-add-admin': 'ADMIN THÊM ẢNH TƯ LIỆU',
     'photo-caption-admin': 'ADMIN SỬA CHÚ THÍCH ẢNH',
     'photo-delete-admin': 'ADMIN XÓA ẢNH TƯ LIỆU',
+    'huy-de-xuat-member': 'THÀNH VIÊN HỦY ĐỀ XUẤT',
+    'huy-de-xoa-anh-member': 'THÀNH VIÊN HỦY ĐỀ XUẤT XÓA ẢNH',
   };
   return mediaDeleteLabels[source] ?? CHANGE_SOURCE_LABELS[source as ChangeSource] ?? source;
 }
