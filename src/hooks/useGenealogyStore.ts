@@ -2766,15 +2766,22 @@ export function useGenealogyStore() {
   const removeAvatar = useCallback(
     async (memberId: string) => {
       const sb = requireMediaTables();
+      let ten = editorName.trim();
+      if (!ten) {
+        ten = (window.prompt('Admin nào đang gỡ ảnh đại diện? Nhập tên Admin:') ?? '').trim();
+        if (!ten) throw new Error('Cần nhập tên Admin để ghi đúng người xóa vào lịch sử.');
+        setEditorName(ten);
+      }
       const olds = media.filter((x) => x.member_id === memberId && x.kind === 'avatar');
-      setMedia((prev) => prev.filter((x) => !(x.member_id === memberId && x.kind === 'avatar')));
       for (const old of olds) {
-        await sb.from('member_media').delete().eq('id', old.id);
+        const { error } = await sb.rpc('xoa_anh_admin_truc_tiep', { p_media_id: old.id, p_ten_admin: ten });
+        if (error) throw new Error(`Không gỡ được ảnh đại diện: ${error.message}`);
         await deleteMediaFile(old.url);
       }
+      setMedia((prev) => prev.filter((x) => !(x.member_id === memberId && x.kind === 'avatar')));
       showToast('Đã gỡ ảnh đại diện.', 'info');
     },
-    [media, requireMediaTables, showToast],
+    [editorName, media, requireMediaTables, setEditorName, showToast],
   );
 
   /** Admin: tải nhiều ảnh tư liệu (nén 1600px), chú thích chung cho đợt tải. */
@@ -2824,22 +2831,27 @@ export function useGenealogyStore() {
       if (replace && isChoXoa(replace)) throw new Error(CHO_XOA_THONG_BAO);
       const slotProblem = graveSlotProblem(graveRows, slot, Boolean(replace));
       if (slotProblem) throw new Error(slotProblem);
+      let ten = editorName.trim();
+      if (role === 'admin' && !ten) {
+        ten = (window.prompt('Admin nào đang trực tiếp thay/gỡ ảnh mộ? Nhập tên Admin:') ?? '').trim();
+        if (!ten) throw new Error('Cần nhập tên Admin để ghi đúng người xóa vào lịch sử.');
+        setEditorName(ten);
+      }
+      if (!ten) {
+        ten = (window.prompt('Bạn là ai? Nhập họ tên người tải ảnh mộ:') ?? '').trim();
+        if (!ten) throw new Error('Phải điền tên người tải ảnh.');
+        setEditorName(ten);
+      }
       // Admin thay khi máy chủ đã đủ 3 ảnh: gỡ ảnh cũ trước để chừa chỗ.
       let oldRemovedFirst = false;
       if (isAdminReplace && replace && graveRealCount(graveRows) >= SERVER_MAX_GRAVE_ROWS) {
-        const { error: delErr } = await sb.from('member_media').delete().eq('id', replace.id);
+        const { error: delErr } = await sb.rpc('xoa_anh_admin_truc_tiep', { p_media_id: replace.id, p_ten_admin: ten });
         if (delErr) throw new Error(`Không gỡ được ảnh cũ: ${delErr.message}`);
         setMedia((prev) => prev.filter((x) => x.id !== replace.id));
         await deleteMediaFile(replace.url);
         oldRemovedFirst = true;
       }
       caption = graveSlotLabel(slot);
-      let ten = editorName.trim();
-      if (!ten) {
-        ten = (window.prompt('Bạn là ai? Nhập họ tên người tải ảnh mộ:') ?? '').trim();
-        if (!ten) throw new Error('Phải điền tên người tải ảnh.');
-        setEditorName(ten);
-      }
       const blob = await compressGravePhoto(file);
       const url = await uploadMediaFile(memberId, 'mo', blob);
       // Lệnh 031: Thành viên thay ảnh = 1 lệnh trên máy chủ (gỡ ảnh cũ khỏi ô + lưu ảnh mới).
@@ -2908,7 +2920,7 @@ export function useGenealogyStore() {
         }),
       ]));
       if (isAdminReplace && replace && !oldRemovedFirst) {
-        const { error: delErr } = await sb.from('member_media').delete().eq('id', replace.id);
+        const { error: delErr } = await sb.rpc('xoa_anh_admin_truc_tiep', { p_media_id: replace.id, p_ten_admin: ten });
         if (delErr) {
           showToast(`Đã thay ảnh, nhưng chưa gỡ được ảnh cũ: ${delErr.message}`, 'error');
           return;
@@ -2946,13 +2958,26 @@ export function useGenealogyStore() {
   const deleteMedia = useCallback(
     async (item: MemberMedia) => {
       const sb = requireMediaTables();
-      const { error } = await sb.from('member_media').delete().eq('id', item.id);
+      let error: { message: string } | null = null;
+      if (role === 'admin' && (item.kind === 'avatar' || item.kind === 'mo')) {
+        let ten = editorName.trim();
+        if (!ten) {
+          ten = (window.prompt('Admin nào đang trực tiếp xóa ảnh? Nhập tên Admin:') ?? '').trim();
+          if (!ten) throw new Error('Cần nhập tên Admin để ghi đúng người xóa vào lịch sử.');
+          setEditorName(ten);
+        }
+        const result = await sb.rpc('xoa_anh_admin_truc_tiep', { p_media_id: item.id, p_ten_admin: ten });
+        error = result.error;
+      } else {
+        const result = await sb.from('member_media').delete().eq('id', item.id);
+        error = result.error;
+      }
       if (error) throw new Error(`Không xóa được: ${error.message}`);
       setMedia((prev) => prev.filter((x) => x.id !== item.id));
       await deleteMediaFile(item.url);
       showToast('Đã xóa ảnh.', 'info');
     },
-    [requireMediaTables, showToast],
+    [editorName, requireMediaTables, role, setEditorName, showToast],
   );
 
   /**
