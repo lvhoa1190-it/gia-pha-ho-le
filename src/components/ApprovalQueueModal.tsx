@@ -247,6 +247,12 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                         </a>
                         <div className="min-w-0 flex-1 text-xs text-stone-700">
                           <div className="font-bold text-stone-900 text-sm truncate">{loai} — {nguoi?.ho_ten ?? 'Không rõ người'}</div>
+                          {nguoi && (
+                            <button type="button" onClick={() => onOpenMember?.(nguoi)} disabled={!onOpenMember}
+                              className="mt-1 inline-flex min-h-[32px] items-center rounded-md border border-sky-300 bg-sky-50 px-2 py-1 font-bold text-sky-900 underline underline-offset-2 disabled:opacity-50">
+                              Mở hồ sơ người có ảnh
+                            </button>
+                          )}
                           <div>
                             Đề xuất bởi {item.xoa_de_xuat_boi}
                             {item.xoa_de_xuat_luc ? ` lúc ${new Date(item.xoa_de_xuat_luc).toLocaleString('vi-VN')}` : ''}
@@ -337,24 +343,24 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                               FIFO #{index + 1}
                             </span>
                             <span className="font-bold text-stone-900 text-sm">
-                              {isCreateNew
-                                ? `[Thêm mới] ${req.changes.ho_ten?.new || 'Người mới'}`
-                                : targetMissing
-                                  ? `[Không tìm thấy người đích] ${req.target_id}`
-                                  : isAvatarChange
-                                    ? <>
-                                        Người được đổi ảnh:{' '}
-                                        <button
-                                          type="button"
-                                          onClick={() => onOpenMember?.(target!)}
-                                          disabled={!onOpenMember}
-                                          className="font-bold text-red-900 underline underline-offset-2 hover:text-red-700 disabled:no-underline disabled:cursor-default cursor-pointer"
-                                          title="Mở hồ sơ thành viên này"
-                                        >
-                                          {target?.ho_ten} ({target?.id})
-                                        </button>
-                                      </>
-                                    : `${target?.ho_ten}`}
+                              {isCreateNew ? (
+                                <>
+                                  <span className="text-emerald-800">Người được thêm: </span>
+                                  <span>{req.changes.ho_ten?.new || 'Người mới'}</span>
+                                  <span className="ml-1 text-[11px] font-medium text-stone-500">(chưa có hồ sơ)</span>
+                                </>
+                              ) : targetMissing ? (
+                                <span className="text-rose-800">Không tìm thấy người được cập nhật: {req.target_id}</span>
+                              ) : (
+                                <>
+                                  <span className="text-sky-800">Người được {isAvatarChange ? 'đổi ảnh' : 'cập nhật'}: </span>
+                                  <button type="button" onClick={() => onOpenMember?.(target!)} disabled={!onOpenMember}
+                                    className="font-extrabold text-red-900 underline underline-offset-2 hover:text-red-700 disabled:opacity-50"
+                                    title="Mở đúng hồ sơ thành viên được cập nhật">
+                                    {target?.ho_ten} ({target?.id})
+                                  </button>
+                                </>
+                              )}
                             </span>
                             <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold">
                               {REQUEST_TYPE_LABELS[req.type] || req.type}
@@ -409,9 +415,9 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                           if (relatedMember) onOpenMember?.(relatedMember);
                         }}
                         className="mx-4 mt-3 inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900 underline underline-offset-2 hover:bg-sky-100 cursor-pointer"
-                        title={target ? "Mở hồ sơ gốc liên quan đến đề xuất" : "Không tìm thấy hồ sơ liên quan"}
+                        title={target ? (isCreateNew ? "Mở hồ sơ cha/chồng liên quan; người được thêm chưa có hồ sơ" : "Mở đúng hồ sơ thành viên được cập nhật") : "Không tìm thấy hồ sơ liên quan"}
                       >
-                        Xem thông tin đề xuất
+                        {isCreateNew ? 'Mở hồ sơ cha/chồng liên quan' : 'Mở hồ sơ người được cập nhật'}
                       </button>
 
                       {isDisputed && (
