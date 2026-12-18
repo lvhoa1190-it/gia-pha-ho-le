@@ -533,7 +533,7 @@ export function App() {
         />
         {store.toast && (
           <div
-            className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl shadow-xl border text-xs sm:text-sm font-bold max-w-[92vw] ${
+            className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-xl shadow-xl border text-xs sm:text-sm font-bold max-w-[92vw] ${
               store.toast.tone === 'error'
                 ? 'bg-rose-900 text-white border-rose-400'
                 : store.toast.tone === 'info'
@@ -1570,7 +1570,7 @@ export function App() {
       {/* Toast Notification */}
       {store.toast && (
         <div
-          className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-xl border text-xs sm:text-sm font-bold flex items-center gap-2 max-w-[92vw] ${
+          className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] px-4 py-2.5 rounded-xl shadow-xl border text-xs sm:text-sm font-bold flex items-center gap-2 max-w-[92vw] ${
             store.toast.tone === 'error'
               ? 'bg-rose-900 text-white border-rose-400'
               : store.toast.tone === 'info'
