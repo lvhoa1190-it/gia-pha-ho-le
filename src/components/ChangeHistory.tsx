@@ -163,11 +163,13 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
       const events = [
         { kind: 'request' as const, event: 'submitted' as const, timestamp: submittedAt, request },
       ];
-      if (request.status !== 'PENDING' && request.reviewed_at) {
+      if (request.status !== 'PENDING') {
         events.push({
           kind: 'request' as const,
           event: 'reviewed' as const,
-          timestamp: new Date(request.reviewed_at).getTime() || submittedAt,
+          timestamp: request.reviewed_at
+            ? new Date(request.reviewed_at).getTime() || submittedAt
+            : submittedAt,
           request,
         });
       }
