@@ -1143,8 +1143,8 @@ export function App() {
                 className="flex-1 min-w-0 inline-flex items-center gap-1.5 font-bold text-amber-950 cursor-pointer text-left"
               >
                 {upcomingGio[0].daysLeft === 0 ? (
-                  <span className="min-w-0 flex-1 flex flex-col items-center text-center leading-tight">
-                    <span>Hôm nay là ngày giỗ</span>
+                  <span className="min-w-0 flex-1 flex flex-col items-center text-center leading-tight translate-x-1">
+                    <span>Hôm nay là ngày giỗ ({todayGio.length})</span>
                     <span className="flex flex-wrap justify-center gap-x-1 font-extrabold text-amber-800">
                       {todayGio.map((item, index) => (
                         <React.Fragment key={item.member.id}>
@@ -1211,10 +1211,10 @@ export function App() {
             )}
           </div>
           {/* Màn rộng: chip xuống hàng, hiện trọn vẹn, không cuộn ngang/cắt chữ */}
-          <div className={upcomingGio[0].daysLeft === 0 ? 'relative z-10 hidden sm:flex flex-col items-center justify-center gap-0.5 text-xs text-center w-full' : 'hidden sm:flex items-start gap-2 text-xs min-w-0'}>
+          <div className={upcomingGio[0].daysLeft === 0 ? 'relative z-10 hidden sm:flex flex-col items-center justify-center gap-0.5 text-xs text-center w-full translate-x-2' : 'hidden sm:flex items-start gap-2 text-xs min-w-0'}>
             {upcomingGio[0].daysLeft === 0 ? (
               <>
-                <span className="font-bold text-amber-950">Hôm nay là ngày giỗ</span>
+                <span className="font-bold text-amber-950">Hôm nay là ngày giỗ ({todayGio.length})</span>
                 <span className="flex flex-wrap justify-center gap-x-1 font-extrabold text-amber-800">
                   {todayGio.map((item, index) => (
                     <React.Fragment key={item.member.id}>
