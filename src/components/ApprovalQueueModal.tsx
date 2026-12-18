@@ -83,6 +83,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
   // còn mờ (chưa đủ điều kiện): cuộn tới đó + viền sáng để Admin thấy ngay.
   const [disputeHighlight, setDisputeHighlight] = useState('');
   const [deltaHighlight, setDeltaHighlight] = useState('');
+  const [selectedDeltaRequest, setSelectedDeltaRequest] = useState<PendingRequest | null>(null);
   const cachedAdminEditorName = loadEditorName();
 
   const scrollToDisputeTarget = (elementId: string, highlightKey: string) => {
@@ -400,22 +401,11 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                       )}
                       <button
                         type="button"
-                        onClick={(event) => {
-                          setDeltaHighlight(req.req_id);
-                          const targetEl = document.getElementById(`approval-delta-${req.req_id}`);
-                          const scrollContainer = (event.currentTarget as HTMLElement).closest('.overflow-y-auto');
-                          if (targetEl && scrollContainer) {
-                            const containerRect = scrollContainer.getBoundingClientRect();
-                            const targetRect = targetEl.getBoundingClientRect();
-                            const top = scrollContainer.scrollTop + targetRect.top - containerRect.top
-                              - scrollContainer.clientHeight / 2 + targetRect.height / 2;
-                            scrollContainer.scrollTo({ top, behavior: 'smooth' });
-                          }
-                        }}
+                        onClick={() => setSelectedDeltaRequest(req)}
                         className="mx-4 mt-3 inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900 underline underline-offset-2 hover:bg-sky-100 cursor-pointer"
-                        title="Đi tới đúng bảng chi tiết các trường thay đổi"
+                        title="Mở bảng chi tiết đề xuất"
                       >
-                        Xem thông tin đề xuất ↓
+                        Xem thông tin đề xuất
                       </button>
 
                       {isDisputed && (
@@ -779,6 +769,72 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
           )}
 
           {tab === 'PASSWORDS' && <DoiMatKhauForm onChangePassword={onChangePassword} />}
+
+          {selectedDeltaRequest && (() => {
+            const detailReq = selectedDeltaRequest;
+            const detailTarget = byId.get(detailReq.target_id);
+            const detailIsCreate = detailReq.changes._action?.new === 'CREATE_MEMBER';
+            const detailEntries = Object.entries(detailReq.changes).filter(([field]) => field !== '_action');
+            const detailResolutions = resolutions[detailReq.req_id] ?? {};
+            return (
+              <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/65 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Chi tiết thông tin đề xuất">
+                <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-sky-300 bg-[#fdfaf3] shadow-2xl">
+                  <div className="flex items-center justify-between gap-3 border-b border-sky-200 bg-sky-900 px-4 py-3 text-white">
+                    <div>
+                      <div className="text-sm font-bold">Chi tiết thông tin đề xuất</div>
+                      <div className="text-xs text-sky-100">Người đề xuất: {detailReq.by || 'Chưa rõ'} • {new Date(detailReq.ts).toLocaleString('vi-VN')}</div>
+                    </div>
+                    <button type="button" onClick={() => setSelectedDeltaRequest(null)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-xl hover:bg-white/25" aria-label="Đóng bảng">×</button>
+                  </div>
+                  <div className="overflow-y-auto p-4">
+                    <div className="mb-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-950">
+                      <strong>{detailIsCreate ? 'Thêm thành viên mới' : detailTarget?.ho_ten || 'Thông tin thành viên'}</strong>
+                      <span className="ml-2 text-sky-800">Base v{detailReq.base_version}{detailTarget ? ` → Hiện tại v${detailTarget.version}` : ''}</span>
+                      {detailReq.note?.trim() && <p className="mt-1"><strong>Ghi chú:</strong> {detailReq.note}</p>}
+                    </div>
+                    <div className="mb-3 text-xs font-bold uppercase tracking-wide text-stone-600">Chi tiết các trường thay đổi (Field-Level Delta)</div>
+                    <div className="space-y-3">
+                      {detailEntries.map(([field, delta]) => {
+                        const label = FIELD_LABELS[field as CsvColumnKey] || field;
+                        const oldValue = String(delta.old ?? '');
+                        const newValue = String(delta.new ?? '');
+                        const currentValue = detailTarget ? String((detailTarget as any)[field] ?? '') : '';
+                        const isConflict = !detailIsCreate && !!detailTarget && currentValue !== oldValue;
+                        const chosen = detailResolutions[field] ?? 'use_new';
+                        return (
+                          <div key={field} className={`rounded-xl border p-3 ${isConflict ? 'border-amber-400 bg-amber-50' : 'border-stone-200 bg-white'}`}>
+                            <div className="mb-2 font-bold text-sm text-stone-900">{label}{isConflict && <span className="ml-2 text-xs text-amber-800">⚠ Xung đột dữ liệu</span>}</div>
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                              <div className="rounded-lg border border-stone-200 bg-white p-3">
+                                <div className="text-[11px] text-stone-500">Giá trị gốc lúc gửi (old)</div>
+                                <div className="mt-1 break-words text-sm font-medium text-stone-800">{oldValue || <em className="text-stone-400">(Trống)</em>}</div>
+                              </div>
+                              <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                                <div className="text-[11px] text-emerald-800">Giá trị đề xuất mới (new)</div>
+                                <div className="mt-1 break-words text-sm font-bold text-emerald-950">{newValue || <em className="text-stone-400">(Xóa trống)</em>}</div>
+                              </div>
+                              {isConflict && <div className="rounded-lg border border-amber-300 bg-amber-100 p-3 sm:col-span-2">
+                                <div className="text-[11px] font-bold text-amber-900">Giá trị HIỆN TẠI trên hệ thống</div>
+                                <div className="mt-1 break-words text-sm font-bold text-amber-950">{currentValue || <em>(Trống)</em>}</div>
+                              </div>}
+                            </div>
+                            {isConflict && <div className="mt-3 flex flex-col gap-2 text-xs">
+                              <div className="font-bold text-amber-950">Chọn cách xử lý xung đột:</div>
+                              <button type="button" onClick={() => setFieldResolution(detailReq.req_id, field, 'keep_current')} className={`rounded-lg border px-3 py-3 text-left font-semibold ${chosen === 'keep_current' ? 'border-stone-900 bg-stone-800 text-white' : 'border-stone-300 bg-white text-stone-800'}`}>Giữ giá trị hiện tại</button>
+                              <button type="button" onClick={() => setFieldResolution(detailReq.req_id, field, 'use_new')} className={`rounded-lg border px-3 py-3 text-left font-semibold ${chosen === 'use_new' ? 'border-emerald-800 bg-emerald-700 text-white' : 'border-emerald-300 bg-white text-emerald-900'}`}>Ghi đè bằng đề xuất mới</button>
+                            </div>}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex justify-end border-t border-stone-200 bg-white p-3">
+                    <button type="button" onClick={() => setSelectedDeltaRequest(null)} className="min-h-11 rounded-lg bg-sky-900 px-5 py-2 text-sm font-bold text-white hover:bg-sky-800">Đóng bảng</button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {tab === 'PASSWORDS' && onUpdateReminderSettings && (
             <form
