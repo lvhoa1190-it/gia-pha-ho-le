@@ -2810,6 +2810,13 @@ export function useGenealogyStore() {
   const addPhotos = useCallback(
     async (memberId: string, files: File[], caption: string) => {
       const sb = requireMediaTables();
+      if (role !== 'admin') throw new Error('Chỉ Admin được thêm ảnh tư liệu.');
+      let ten = editorName.trim();
+      if (!ten) {
+        ten = (window.prompt('Admin nào đang thêm ảnh tư liệu? Nhập tên Admin:') ?? '').trim();
+        if (!ten) throw new Error('Cần nhập tên Admin để ghi lịch sử ảnh.');
+        setEditorName(ten);
+      }
       const added: MemberMedia[] = [];
       for (const file of files) {
         const blob = await compressImage(file, 1600);
@@ -2823,13 +2830,26 @@ export function useGenealogyStore() {
           await deleteMediaFile(url);
           throw new Error(`Không lưu được ảnh tư liệu: ${error.message}`);
         }
+        const { error: logError } = await sb.rpc('log_member_media_change', {
+          p_member_id: memberId,
+          p_field: 'photo_url',
+          p_old_value: null,
+          p_new_value: url,
+          p_changed_by: ten,
+          p_source: 'photo-add-admin',
+        });
+        if (logError) {
+          await sb.from('member_media').delete().eq('id', data.id);
+          await deleteMediaFile(url);
+          throw new Error(`Ảnh chưa được ghi vào lịch sử nên đã hủy thao tác: ${logError.message}`);
+        }
         added.push(normalizeMediaRow(data));
       }
       const resolvedAdded = await resolveMediaUrls(added);
       setMedia((prev) => upsertMediaById(prev, resolvedAdded)); // lệnh 027: không trùng với realtime
-      showToast(`Đã thêm ${added.length} ảnh tư liệu.`, 'success');
+      showToast(`Đã thêm ${added.length} ảnh tư liệu và ghi lịch sử.`, 'success');
     },
-    [requireMediaTables, showToast],
+    [editorName, requireMediaTables, role, setEditorName, showToast],
   );
 
   /**
@@ -2966,14 +2986,36 @@ export function useGenealogyStore() {
   const updateMediaCaption = useCallback(
     async (mediaId: string, caption: string) => {
       const sb = requireMediaTables();
+      if (role !== 'admin') throw new Error('Chỉ Admin được sửa chú thích ảnh.');
+      let ten = editorName.trim();
+      if (!ten) {
+        ten = (window.prompt('Admin nào đang sửa chú thích ảnh? Nhập tên Admin:') ?? '').trim();
+        if (!ten) throw new Error('Cần nhập tên Admin để ghi lịch sử ảnh.');
+        setEditorName(ten);
+      }
+      const item = media.find((x) => x.id === mediaId);
+      if (!item) throw new Error('Không tìm thấy ảnh cần sửa.');
+      const nextCaption = caption.trim();
       const { error } = await sb
         .from('member_media')
-        .update({ caption: caption.trim() })
+        .update({ caption: nextCaption })
         .eq('id', mediaId);
       if (error) throw new Error(`Không lưu được chú thích: ${error.message}`);
-      setMedia((prev) => prev.map((x) => (x.id === mediaId ? { ...x, caption: caption.trim() } : x)));
+      const { error: logError } = await sb.rpc('log_member_media_change', {
+        p_member_id: item.member_id,
+        p_field: 'photo_caption',
+        p_old_value: item.caption || null,
+        p_new_value: nextCaption || null,
+        p_changed_by: ten,
+        p_source: 'photo-caption-admin',
+      });
+      if (logError) {
+        await sb.from('member_media').update({ caption: item.caption }).eq('id', mediaId);
+        throw new Error(`Không ghi được lịch sử chú thích ảnh: ${logError.message}`);
+      }
+      setMedia((prev) => prev.map((x) => (x.id === mediaId ? { ...x, caption: nextCaption } : x)));
     },
-    [requireMediaTables],
+    [editorName, media, requireMediaTables, role, setEditorName],
   );
 
   /** Admin: xóa 1 ảnh/ghi âm khỏi kho + bảng. */
@@ -2989,6 +3031,24 @@ export function useGenealogyStore() {
           setEditorName(ten);
         }
         const result = await sb.rpc('xoa_anh_admin_truc_tiep', { p_media_id: item.id, p_ten_admin: ten });
+        error = result.error;
+      } else if (role === 'admin' && item.kind === 'photo') {
+        let ten = editorName.trim();
+        if (!ten) {
+          ten = (window.prompt('Admin nào đang xóa ảnh tư liệu? Nhập tên Admin:') ?? '').trim();
+          if (!ten) throw new Error('Cần nhập tên Admin để ghi lịch sử ảnh.');
+          setEditorName(ten);
+        }
+        const { error: logError } = await sb.rpc('log_member_media_change', {
+          p_member_id: item.member_id,
+          p_field: 'photo_url',
+          p_old_value: item.url,
+          p_new_value: null,
+          p_changed_by: ten,
+          p_source: 'photo-delete-admin',
+        });
+        if (logError) throw new Error(`Không ghi được lịch sử xóa ảnh: ${logError.message}`);
+        const result = await sb.from('member_media').delete().eq('id', item.id);
         error = result.error;
       } else {
         const result = await sb.from('member_media').delete().eq('id', item.id);
