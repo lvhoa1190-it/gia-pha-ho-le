@@ -120,8 +120,9 @@ export function isMissingMemberChangesTableError(error: {
 export function changeSourceLabel(source: string): string {
   const mediaDeleteLabels: Record<string, string> = {
     'xoa-anh-member': 'ĐANG CHỜ XÁC NHẬN',
-    'xoa-anh-admin-da-duyet': 'ĐÃ XÁC NHẬN XÓA THÀNH CÔNG',
+    'xoa-anh-admin-da-duyet': 'ĐÃ XÁC NHẬN XÓA THÀNH CÔNG (ADMIN DUYỆT ĐỀ XUẤT)',
     'xoa-anh-admin-tu-choi': 'KHÔNG DUYỆT – GIỮ LẠI ẢNH',
+    'xoa-anh-admin-tu-xoa': 'ADMIN TỰ XÓA TRỰC TIẾP',
   };
   return mediaDeleteLabels[source] ?? CHANGE_SOURCE_LABELS[source as ChangeSource] ?? source;
 }
