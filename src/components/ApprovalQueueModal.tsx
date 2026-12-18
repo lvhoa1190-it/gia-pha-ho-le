@@ -20,7 +20,6 @@ import {
   REQUEST_TYPE_LABELS,
 } from '../types/genealogy';
 import { disputesForMember } from '../utils/confirmation';
-import { loadEditorName } from '../utils/changeLog';
 import type { DoiMatKhauTarget } from '../utils/matKhau';
 import { DoiMatKhauForm } from './DoiMatKhauForm';
 
@@ -83,7 +82,6 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
   // còn mờ (chưa đủ điều kiện): cuộn tới đó + viền sáng để Admin thấy ngay.
   const [disputeHighlight, setDisputeHighlight] = useState('');
   const [deltaHighlight, setDeltaHighlight] = useState('');
-  const cachedAdminEditorName = loadEditorName();
 
   const scrollToDisputeTarget = (elementId: string, highlightKey: string) => {
     setDisputeHighlight(highlightKey);
@@ -372,7 +370,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                             </span>
                             <span>•</span>
                             <span>
-                              Người sửa: <strong className="text-stone-800">{cachedAdminEditorName || 'Chưa có tên trong cache trình duyệt'}</strong>
+                              Người sửa: <strong className="text-stone-800">{String(req.changes?._changed_by?.new ?? req.by ?? '').trim() || 'Chưa ghi nhận người sửa'}</strong>
                             </span>
                             <span>•</span>
                             <span className="inline-flex items-center gap-1">
