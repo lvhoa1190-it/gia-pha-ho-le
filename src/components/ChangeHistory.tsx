@@ -155,15 +155,23 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
       timestamp: new Date(change.created_at).getTime() || 0,
       change,
     })),
-    ...requestRows.map((request) => {
-      const eventTime = request.reviewed_at || request.created_at;
+    ...requestRows.flatMap((request) => {
       const rawTs = Number(request.ts || 0);
-      const timestamp = request.reviewed_at
-        ? new Date(request.reviewed_at).getTime() || 0
-        : rawTs > 0
-          ? (rawTs < 1_000_000_000_000 ? rawTs * 1000 : rawTs)
-          : new Date(eventTime).getTime() || 0;
-      return { kind: 'request' as const, timestamp, request };
+      const submittedAt = rawTs > 0
+        ? (rawTs < 1_000_000_000_000 ? rawTs * 1000 : rawTs)
+        : new Date(request.created_at).getTime() || 0;
+      const events = [
+        { kind: 'request' as const, event: 'submitted' as const, timestamp: submittedAt, request },
+      ];
+      if (request.status !== 'PENDING' && request.reviewed_at) {
+        events.push({
+          kind: 'request' as const,
+          event: 'reviewed' as const,
+          timestamp: new Date(request.reviewed_at).getTime() || submittedAt,
+          request,
+        });
+      }
+      return events;
     }),
   ].sort((a, b) => b.timestamp - a.timestamp);
 
@@ -234,16 +242,24 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
               onRestore={handleRestore}
             />
           ) : (
-            <article key={`request-${entry.request.req_id}`} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
+            <article key={`request-${entry.request.req_id}-${entry.event}`} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <strong className="text-stone-900">{entry.request.type === 'THEM_NGUOI' ? 'Đề xuất thêm người' : 'Đề xuất cập nhật'}</strong>
-                <span className={entry.request.status === 'APPROVED' ? 'rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800' : entry.request.status === 'REJECTED' ? 'rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800' : 'rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900'}>
-                  {entry.request.status === 'APPROVED' ? 'Đã duyệt' : entry.request.status === 'REJECTED' ? 'Đã từ chối' : 'Chờ Admin duyệt'}
+                <strong className="text-stone-900">
+                  {entry.event === 'reviewed'
+                    ? (entry.request.status === 'APPROVED' ? 'Admin duyệt đề xuất' : 'Admin từ chối đề xuất')
+                    : entry.request.type === 'THEM_NGUOI' ? 'Đề xuất thêm người' : 'Đề xuất cập nhật'}
+                </strong>
+                <span className={entry.event === 'reviewed'
+                  ? entry.request.status === 'APPROVED' ? 'rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800' : 'rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800'
+                  : 'rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900'}>
+                  {entry.event === 'reviewed'
+                    ? entry.request.status === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối'
+                    : 'Đã gửi đề xuất'}
                 </span>
                 <span className="text-stone-500">{formatChangeTime(new Date(entry.timestamp).toISOString())}</span>
               </div>
               <p className="text-stone-600">Người đề xuất: <strong>{entry.request.by || 'Chưa rõ'}</strong></p>
-              {entry.request.reviewed_by && (
+              {entry.event === 'reviewed' && entry.request.reviewed_by && (
                 <p className="text-stone-600">Người xử lý: <strong>Admin ({entry.request.reviewed_by})</strong></p>
               )}
               {Object.entries(entry.request.changes || {}).filter(([field]) => field !== '_action').map(([field, delta]) => (
