@@ -2385,10 +2385,12 @@ export function useGenealogyStore() {
   const fetchMemberChanges = useCallback(
     async (memberId: string, limit = 200): Promise<MemberChangesResult> => {
       if (!isSupabaseConfigured || !supabase) return { available: false, rows: [] };
-      const { data, error } = await supabase
+      let query = supabase
         .from('member_changes')
         .select('*')
-        .eq('member_id', memberId)
+        .eq('member_id', memberId);
+      if (role === 'member') query = query.neq('source', 'xoa-anh-admin-tu-xoa');
+      const { data, error } = await query
         .order('created_at', { ascending: false })
         .limit(limit);
       if (error) {
@@ -2399,7 +2401,7 @@ export function useGenealogyStore() {
       }
       return { available: true, rows: (data ?? []).map(normalizeMemberChangeRow) };
     },
-    [],
+    [role],
   );
 
   /** Lịch sử tổng cho modal Admin: lọc ngày / người sửa / nguồn, tối đa 200 dòng mới nhất. */
