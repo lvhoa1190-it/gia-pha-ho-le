@@ -520,6 +520,8 @@ export function App() {
           onLoginPassword={store.loginWithPassword}
           generateNextMemberId={store.generateNextMemberId}
           onSubmitProposal={store.submitPendingRequest}
+          editorName={store.editorName}
+          onEditorNameChange={store.setEditorName}
           onClose={() => setProposalState({ open: false, member: null, mode: 'edit' })}
           requestTypeOverride="xac_nhan"
           hidePrivateFields
@@ -1450,6 +1452,8 @@ export function App() {
         onLoginPassword={store.loginWithPassword}
         generateNextMemberId={store.generateNextMemberId}
         onSubmitProposal={store.submitPendingRequest}
+        editorName={store.editorName}
+        onEditorNameChange={store.setEditorName}
         onClose={() => setProposalState({ open: false, member: null, mode: 'edit' })}
         startWithAdd={proposalState.startWithAdd === true}
         onSubmitted={(member) => {
