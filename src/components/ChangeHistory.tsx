@@ -14,7 +14,6 @@ import {
   CHANGE_LOG_NOT_ACTIVATED_MSG,
   changeSourceLabel,
   formatChangeValue,
-  loadEditorName,
 } from '../utils/changeLog';
 import type { MemberChangesResult } from '../hooks/useGenealogyStore';
 
@@ -152,8 +151,6 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   const [rows, setRows] = useState<MemberChange[]>([]);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
-  // Tên người thao tác lấy từ cache trình duyệt (mục “Bạn là ai”).
-  const cachedEditorName = loadEditorName();
   // Hiển thị đủ vòng đời đề xuất: đang chờ, đã duyệt và đã từ chối.
   // Đề xuất thêm con/vợ tạo mã người mới làm target_id, còn hồ sơ gốc
   // được lưu trong _related_member_id. Hiển thị vòng đời đề xuất ở cả hai hồ sơ
