@@ -20,6 +20,7 @@ import {
   REQUEST_TYPE_LABELS,
 } from '../types/genealogy';
 import { disputesForMember } from '../utils/confirmation';
+import { loadEditorName } from '../utils/changeLog';
 import type { DoiMatKhauTarget } from '../utils/matKhau';
 import { DoiMatKhauForm } from './DoiMatKhauForm';
 
@@ -81,6 +82,8 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
   // Ô tranh chấp / lý do / thẻ đề xuất đang được chỉ tới khi bấm nút duyệt
   // còn mờ (chưa đủ điều kiện): cuộn tới đó + viền sáng để Admin thấy ngay.
   const [disputeHighlight, setDisputeHighlight] = useState('');
+  const [deltaHighlight, setDeltaHighlight] = useState('');
+  const cachedAdminEditorName = loadEditorName();
 
   const scrollToDisputeTarget = (elementId: string, highlightKey: string) => {
     setDisputeHighlight(highlightKey);
@@ -359,7 +362,11 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                           </div>
                           <div className="text-stone-500 flex flex-wrap items-center gap-2">
                             <span>
-                              Người gửi: <strong className="text-stone-800">{req.by}</strong>
+                              Người đề xuất: <strong className="text-stone-800">{req.by || 'Chưa rõ'}</strong>
+                            </span>
+                            <span>•</span>
+                            <span>
+                              Người sửa: <strong className="text-stone-800">{cachedAdminEditorName || 'Chưa có tên trong cache trình duyệt'}</strong>
                             </span>
                             <span>•</span>
                             <span className="inline-flex items-center gap-1">
@@ -386,10 +393,22 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                         </div>
                       )}
 
-                      {/* Sender Note */}
-                      <div className="px-4 py-2.5 bg-amber-50/50 border-b border-stone-100 text-xs text-stone-800">
-                        <strong>Ghi chú người gửi:</strong> {req.note}
-                      </div>
+                      {req.note?.trim() && (
+                        <div className="px-4 py-2.5 bg-amber-50/50 border-b border-stone-100 text-xs text-stone-800">
+                          <strong>Ghi chú:</strong> {req.note}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDeltaHighlight(req.req_id);
+                          document.getElementById(`approval-delta-${req.req_id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }}
+                        className="mx-4 mt-3 inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900 underline underline-offset-2 hover:bg-sky-100 cursor-pointer"
+                        title="Đi tới đúng bảng chi tiết các trường thay đổi"
+                      >
+                        Xem thông tin đề xuất ↓
+                      </button>
 
                       {isDisputed && (
                         <div className="px-4 py-3 bg-rose-50 border-b border-rose-200 text-xs space-y-2">
@@ -479,7 +498,10 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                       )}
 
                       {/* Delta Fields & Conflict Detection Table */}
-                      <div className="p-4 space-y-2">
+                      <div
+                        id={`approval-delta-${req.req_id}`}
+                        className={`p-4 space-y-2 rounded-xl transition-shadow ${deltaHighlight === req.req_id ? 'ring-4 ring-sky-400 bg-sky-50/60' : ''}`}
+                      >
                         <div className="text-[11px] font-bold uppercase tracking-wider text-stone-500">
                           Chi tiết các trường thay đổi (Field-Level Delta):
                         </div>
