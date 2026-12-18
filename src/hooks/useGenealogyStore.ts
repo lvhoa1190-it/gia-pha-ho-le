@@ -2000,11 +2000,14 @@ export function useGenealogyStore() {
         throw new Error('Không tìm thấy thành viên mục tiêu.');
       }
 
+      const approveAdminName = editorName.trim() || 'Admin';
       const approveCtx = buildContext({
         source: 'approve_request',
-        // Người xác nhận = người gửi đề xuất kèm ghi chú của họ.
+        // Người sửa là thành viên đề xuất; người xác nhận là Admin thực sự duyệt.
+        changedBy: req.by,
         confirmedBy:
-          (req.note ? `${req.by} — ${req.note}` : req.by) +
+          `Admin (${approveAdminName}) đã duyệt đề xuất của ${req.by}` +
+          (req.note ? ` — Ghi chú: ${req.note}` : '') +
           (opts.disputeReason?.trim()
             ? ` [Phân xử tranh chấp: ${opts.disputeReason.trim()}]`
             : ''),
@@ -2024,8 +2027,11 @@ export function useGenealogyStore() {
         approveExpected,
       );
 
+      const reviewedAt = new Date().toISOString();
       const nextReqs = requests.map((r) =>
-        r.req_id === req.req_id ? { ...r, status: 'APPROVED' as const } : r
+        r.req_id === req.req_id
+          ? { ...r, status: 'APPROVED' as const, reviewed_by: approveAdminName, reviewed_at: reviewedAt }
+          : r
       );
       // Cập nhật theo state mới nhất để không làm mất đề xuất khác vừa tới.
       setRequests((current) =>
@@ -2035,7 +2041,7 @@ export function useGenealogyStore() {
       if (isSupabaseConfigured && supabase) {
         const { error } = await supabase
           .from('pending_requests')
-          .update({ status: 'APPROVED' })
+          .update({ status: 'APPROVED', reviewed_by: approveAdminName, reviewed_at: reviewedAt })
           .eq('req_id', req.req_id);
         if (error) {
           showToast(`Lỗi cập nhật trạng thái yêu cầu: ${error.message}`, 'error');
@@ -2099,8 +2105,12 @@ export function useGenealogyStore() {
         );
       }
 
+      const reviewer = editorName.trim() || 'Admin';
+      const reviewedAt = new Date().toISOString();
       const nextReqs = requests.map((r) =>
-        r.req_id === req.req_id ? { ...r, status: 'REJECTED' as const } : r
+        r.req_id === req.req_id
+          ? { ...r, status: 'REJECTED' as const, reviewed_by: reviewer, reviewed_at: reviewedAt }
+          : r
       );
       // Cập nhật theo state mới nhất để không làm mất đề xuất khác vừa tới.
       setRequests((current) =>
@@ -2110,7 +2120,7 @@ export function useGenealogyStore() {
       if (isSupabaseConfigured && supabase) {
         const { error } = await supabase
           .from('pending_requests')
-          .update({ status: 'REJECTED' })
+          .update({ status: 'REJECTED', reviewed_by: reviewer, reviewed_at: reviewedAt })
           .eq('req_id', req.req_id);
         if (error) {
           showToast(`Lỗi từ chối yêu cầu: ${error.message}`, 'error');
