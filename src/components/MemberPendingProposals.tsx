@@ -81,7 +81,7 @@ export function MemberPendingProposals({ requests, media, members }: Props) {
             }
             const request = entry.request;
             const member = members.find((candidate) => candidate.id === request.target_id);
-            const changes = Object.entries(request.changes || {}).filter(([key]) => key !== '_action');
+            const changes = Object.entries(request.changes || {}).filter(([key]) => !key.startsWith('_'));
             const createsMember = request.changes?._action?.new === 'CREATE_MEMBER';
             return (
               <article key={'request-' + request.req_id} className="rounded-lg border border-stone-100 bg-stone-50 p-2.5">
