@@ -59,6 +59,7 @@ const ChangeRow: React.FC<{
   canRestore?: boolean;
   restoring?: boolean;
   onRestore?: (change: MemberChange) => void;
+  onMemberClick?: () => void;
 }> = ({ change, memberName, onMemberClick, canRestore, restoring, onRestore }) => (
   <div className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -249,6 +250,7 @@ interface ModalProps {
     limit?: number;
   }) => Promise<MemberChangesResult>;
   onClose: () => void;
+  onOpenMember?: (member: Member) => void;
 }
 
 /** Modal tổng "Lịch sử thay đổi" (Admin, mở từ header), lọc + tối đa 200 dòng mới nhất. */
@@ -257,6 +259,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
   members,
   fetchChangeHistory,
   onClose,
+  onOpenMember,
 }) => {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -385,6 +388,10 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                 key={c.id}
                 change={c}
                 memberName={`${nameById.get(c.member_id) ?? c.member_id} (${c.member_id})`}
+                onMemberClick={(() => {
+                  const member = members.find((m) => m.id === c.member_id);
+                  return member && onOpenMember ? () => onOpenMember(member) : undefined;
+                })()}
               />
             ))}
         </div>
