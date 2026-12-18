@@ -31,6 +31,13 @@ export function formatChangeTime(iso: string): string {
 
 function fieldLabel(field: string): string {
   if (field === '*') return 'Thêm / xóa người';
+  const deleteRequestLabels: Record<string, string> = {
+    de_xuat_xoa_anh_dai_dien: 'Đề xuất xóa ảnh đại diện',
+    de_xuat_xoa_anh_mo: 'Đề xuất xóa ảnh mộ',
+    ket_qua_de_xuat_xoa_anh_dai_dien: 'Kết quả đề xuất xóa ảnh đại diện',
+    ket_qua_de_xuat_xoa_anh_mo: 'Kết quả đề xuất xóa ảnh mộ',
+  };
+  if (deleteRequestLabels[field]) return deleteRequestLabels[field];
   const mediaLabels: Record<string, string> = {
     avatar_url: 'Ảnh đại diện',
     anh_mo: 'Ảnh mộ',
