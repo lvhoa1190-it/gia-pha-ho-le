@@ -96,7 +96,7 @@ const ChangeRow: React.FC<{
       </span>
     </div>
     <div className="text-stone-600">
-      Người sửa: <strong>{/^Admin\\s*\\(/i.test(change.changed_by)
+      Người sửa: <strong>{/^Admin\s*\(/i.test(change.changed_by)
         ? change.changed_by
         : /avatar-admin|mo-admin|admin.*(avatar|anh_mo)|xoa-anh-admin/i.test(change.field + ' ' + change.source) && change.changed_by
           ? 'Admin (' + change.changed_by + ')'
