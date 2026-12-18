@@ -37,6 +37,9 @@ function fieldLabel(field: string): string {
     de_xuat_xoa_anh_mo: 'Đề xuất xóa ảnh mộ',
     ket_qua_de_xuat_xoa_anh_dai_dien: 'Kết quả đề xuất xóa ảnh đại diện',
     ket_qua_de_xuat_xoa_anh_mo: 'Kết quả đề xuất xóa ảnh mộ',
+    huy_de_xuat: 'Hủy đề xuất cập nhật',
+    huy_de_xuat_xoa_anh_dai_dien: 'Hủy đề xuất xóa ảnh đại diện',
+    huy_de_xuat_xoa_anh_mo: 'Hủy đề xuất xóa ảnh mộ',
   };
   if (deleteRequestLabels[field]) return deleteRequestLabels[field];
   const mediaLabels: Record<string, string> = {
