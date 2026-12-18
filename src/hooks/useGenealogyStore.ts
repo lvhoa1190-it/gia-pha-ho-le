@@ -2132,7 +2132,10 @@ export function useGenealogyStore() {
     if (role !== 'member' || item.xoa_de_xuat_device_id !== deviceIdentity.id || !item.xoa_de_xuat_boi) {
       throw new Error('Chỉ được hủy đề xuất xóa ảnh do thiết bị này gửi.');
     }
-    const sb = requireMediaTables();
+    if (!isSupabaseConfigured || !supabase || !mediaAvailable) {
+      throw new Error('Tính năng ảnh chưa sẵn sàng trên Supabase.');
+    }
+    const sb = supabase;
     const tokenHash = await getDeviceTokenHash();
     const { data, error } = await sb.rpc('cancel_member_photo_delete', {
       p_media_id: item.id,
@@ -2145,7 +2148,7 @@ export function useGenealogyStore() {
       ? { ...mediaItem, xoa_de_xuat_boi: '', xoa_de_xuat_luc: '', xoa_de_xuat_device_id: '', xoa_de_xuat_device_token_hash: '' }
       : mediaItem));
     showToast('Đã hủy đề xuất xóa ảnh. Ảnh vẫn được giữ nguyên.', 'success');
-  }, [requireMediaTables, role, showToast]);
+  }, [mediaAvailable, role, showToast]);
 
   // Admin: Reject pending request
   const rejectPendingRequest = useCallback(
