@@ -96,7 +96,11 @@ const ChangeRow: React.FC<{
       </span>
     </div>
     <div className="text-stone-600">
-      Người sửa: <strong>{change.changed_by || '(chưa ghi tên)'}</strong>
+      Người sửa: <strong>{/^Admin\\s*\\(/i.test(change.changed_by)
+        ? change.changed_by
+        : /avatar-admin|mo-admin|admin.*(avatar|anh_mo)|xoa-anh-admin/i.test(change.field + ' ' + change.source) && change.changed_by
+          ? 'Admin (' + change.changed_by + ')'
+          : (change.changed_by || '(chưa ghi tên)')}</strong>
       {change.confirmed_by && (
         <>
           {' '}• Người xác nhận / nguồn: <strong>{change.confirmed_by}</strong>
@@ -164,7 +168,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
     fetchMemberChanges(member.id)
       .then((res) => {
         if (cancelled) return;
-        setRows(res.rows);
+        setRows(role === 'member' ? res.rows.filter((row) => row.source !== 'xoa-anh-admin-tu-xoa') : res.rows);
         setState(res.available ? 'ready' : 'unavailable');
       })
       .catch(() => {
@@ -173,7 +177,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [fetchMemberChanges, member.id, reloadNonce]);
+  }, [fetchMemberChanges, member.id, reloadNonce, role]);
 
   const handleRestore = useCallback(
     async (change: MemberChange) => {
