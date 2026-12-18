@@ -288,7 +288,11 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                     firstReqIdForTarget !== undefined && firstReqIdForTarget !== req.req_id;
 
                   const entries = Object.entries(req.changes).filter(([k]) => k !== '_action');
-                  const isAvatarChange = entries.some(([field]) => field === 'avatar_url');
+                  // Nhận diện ảnh đại diện theo các tên trường có thể gặp trong đề xuất,
+                  // đồng thời theo loại/ghi chú nếu nguồn đề xuất không gửi delta avatar_url.
+                  const isAvatarChange =
+                    entries.some(([field]) => /(^|_)(avatar|anh_dai_dien)(_|$)/i.test(field)) ||
+                    /avatar|ảnh đại diện|anh dai dien/i.test(`${req.type ?? ''} ${req.note ?? ''}`);
                   const reqResolutions = resolutions[req.req_id] ?? {};
                   const disputeCells = disputesForMember(pendingList, req.target_id);
                   const isDisputed = disputeCells.length > 0;
