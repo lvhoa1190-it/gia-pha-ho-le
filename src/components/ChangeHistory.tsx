@@ -291,7 +291,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
                 <p className="text-stone-600">Người xử lý: <strong>Admin ({entry.request.reviewed_by})</strong></p>
               )}
               {Object.entries(entry.request.changes || {}).filter(([field]) => !field.startsWith('_')).map(([field, delta]) => (
-                <p key={field} className="break-words text-stone-600"><strong>{fieldLabel(field)}</strong>: {String(delta.old ?? '(trống)')} → <strong>{String(delta.new ?? '(trống)')}</strong></p>
+                <p key={field} className="break-words text-stone-600"><strong>{fieldLabel(field)}</strong>: {entry.request.type === 'THEM_NGUOI' ? <strong>{String(delta.new ?? '(trống)')}</strong> : <>{String(delta.old ?? '(trống)')} → <strong>{String(delta.new ?? '(trống)')}</strong></>}</p>
               ))}
               {entry.request.note?.trim() && <p className="text-stone-600">Ghi chú: {entry.request.note}</p>}
             </article>
