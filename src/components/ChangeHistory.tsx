@@ -211,6 +211,8 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
           'xoa-anh-member',
           'xoa-anh-admin-da-duyet',
           'xoa-anh-admin-tu-choi',
+          'huy-de-xuat-member',
+          'huy-de-xoa-anh-member',
         ]);
         setRows(role === 'member'
           ? res.rows.filter((row) => memberVisibleSources.has(row.source))
