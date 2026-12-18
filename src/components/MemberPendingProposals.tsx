@@ -99,7 +99,13 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
             const createsMember = request.changes?._action?.new === 'CREATE_MEMBER';
             // Người mới chưa được duyệt nên chưa có hồ sơ để mở; mở hồ sơ cha/mẹ liên quan thay thế.
             const relatedMemberId = createsMember
-              ? String(request.changes?.id_bo?.new || request.changes?.id_me?.new || '').trim()
+              ? String(
+                  request.changes?._related_member_id?.new ||
+                  request.changes?.id_bo?.new ||
+                  request.changes?.id_me?.new ||
+                  request.changes?.id_chong?.new ||
+                  ''
+                ).trim()
               : '';
             const relatedMember = relatedMemberId
               ? members.find((candidate) => candidate.id === relatedMemberId)
