@@ -149,9 +149,13 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   // Tên người thao tác lấy từ cache trình duyệt (mục “Bạn là ai”).
   const cachedEditorName = loadEditorName();
   // Hiển thị đủ vòng đời đề xuất: đang chờ, đã duyệt và đã từ chối.
-  const requestRows = pendingRequests.filter(
-    (request) => request.target_id === member.id,
-  );
+  // Đề xuất thêm con/vợ tạo mã người mới làm target_id, còn hồ sơ gốc
+  // được lưu trong _related_member_id. Hiển thị vòng đời đề xuất ở cả hai hồ sơ
+  // để lịch sử không biến mất sau khi Admin duyệt/từ chối.
+  const requestRows = pendingRequests.filter((request) => {
+    const relatedMemberId = String(request.changes?._related_member_id?.new ?? '');
+    return request.target_id === member.id || relatedMemberId === member.id;
+  });
   const timeline = [
     ...rows.map((change) => ({
       kind: 'change' as const,
@@ -257,7 +261,9 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
                 <strong className="text-stone-900">
                   {entry.event === 'reviewed'
                     ? (entry.request.status === 'APPROVED' ? 'Admin duyệt đề xuất' : 'Admin từ chối đề xuất')
-                    : entry.request.type === 'THEM_NGUOI' ? 'Đề xuất thêm người' : 'Đề xuất cập nhật'}
+                    : entry.request.type === 'THEM_NGUOI'
+                      ? (entry.request.changes?.vai_tro?.new === 'vo_dau' ? 'Đề xuất thêm vợ' : 'Đề xuất thêm con')
+                      : 'Đề xuất cập nhật'}
                 </strong>
                 <span className={entry.event === 'reviewed'
                   ? entry.request.status === 'APPROVED' ? 'rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800' : 'rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800'
@@ -269,7 +275,6 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
                 <span className="text-stone-500">{formatChangeTime(new Date(entry.timestamp).toISOString())}</span>
               </div>
               <p className="text-stone-600">Người đề xuất: <strong>{entry.request.by || 'Chưa rõ'}</strong></p>
-              <p className="text-stone-600">Người sửa: <strong>{cachedEditorName || 'Chưa có tên trong cache trình duyệt'}</strong></p>
               {entry.event === 'reviewed' && entry.request.reviewed_by && (
                 <p className="text-stone-600">Người xử lý: <strong>Admin ({entry.request.reviewed_by})</strong></p>
               )}
