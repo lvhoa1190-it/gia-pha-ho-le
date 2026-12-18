@@ -1112,10 +1112,10 @@ export function App() {
       {/* Nhắc giỗ sắp tới (30 ngày) — hiện sau đăng nhập, bấm tên để tới thẻ.
           Điện thoại: hàng gọn xổ xuống thành danh sách; màn rộng: chip ngang. */}
       {upcomingGio.length > 0 && !gioBannerDismissed && (
-        <div className={`relative isolate px-3 sm:px-4 py-2 shrink-0 z-20 overflow-hidden ${
+        <div className={`relative isolate px-3 sm:px-4 py-2 shrink-0 z-20 overflow-hidden bg-amber-100 border-b border-amber-300 ${
           upcomingGio[0].daysLeft === 0
-            ? 'bg-slate-950 border-b border-cyan-200/80 shadow-[inset_0_0_18px_rgba(125,211,252,0.22)]'
-            : 'bg-amber-100 border-b border-amber-300'
+            ? 'shadow-[0_0_12px_rgba(251,191,36,0.35),inset_0_0_16px_rgba(255,255,255,0.75)]'
+            : ''
         }`}>
           {upcomingGio[0].daysLeft === 0 && (
             <div
@@ -1123,15 +1123,13 @@ export function App() {
               className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
             >
               <div
-                className="absolute -inset-x-8 inset-y-0 animate-pulse opacity-80"
+                className="absolute -inset-x-10 inset-y-0 animate-pulse opacity-70"
                 style={{
                   backgroundImage:
-                    'radial-gradient(ellipse at 12% 50%, rgba(125,211,252,0.34), transparent 34%), radial-gradient(ellipse at 88% 50%, rgba(191,219,254,0.30), transparent 34%), linear-gradient(105deg, transparent 28%, rgba(255,255,255,0.13) 48%, transparent 66%)',
+                    'radial-gradient(ellipse at 18% 50%, rgba(255,255,255,0.78), transparent 30%), radial-gradient(ellipse at 82% 50%, rgba(253,230,138,0.58), transparent 32%), linear-gradient(105deg, transparent 30%, rgba(255,255,255,0.58) 48%, transparent 66%)',
                 }}
               />
-              <div className="absolute inset-x-2 inset-y-1 rounded-md border border-cyan-100/50 shadow-[0_0_10px_rgba(125,211,252,0.35),inset_0_0_10px_rgba(125,211,252,0.12)]" />
-              <span className="absolute left-[12%] top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45 bg-white shadow-[0_0_7px_3px_rgba(186,230,253,0.9)] animate-pulse" />
-              <span className="absolute right-[12%] top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45 bg-white shadow-[0_0_7px_3px_rgba(186,230,253,0.9)] animate-pulse" />
+              <div className="absolute inset-x-1 inset-y-0.5 rounded-md border border-amber-200/90 shadow-[0_0_8px_rgba(255,255,255,0.8),inset_0_0_9px_rgba(251,191,36,0.16)]" />
             </div>
           )}
           {/* Điện thoại */}
