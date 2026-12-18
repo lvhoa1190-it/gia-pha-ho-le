@@ -45,6 +45,7 @@ function fieldLabel(field: string): string {
     mo_url: 'Ảnh mộ',
     grave_photo_url: 'Ảnh mộ',
     photo_url: 'Ảnh tư liệu',
+    photo_caption: 'Chú thích ảnh tư liệu',
     audio_url: 'Ghi âm',
   };
   return mediaLabels[field] ?? FIELD_LABELS[field as CsvColumnKey] ?? field;
@@ -53,6 +54,7 @@ function fieldLabel(field: string): string {
 function mediaActionLabel(change: MemberChange): string | null {
   const field = change.field;
   const label = fieldLabel(field);
+  if (field === 'photo_caption') return 'Sửa chú thích ảnh tư liệu';
   if (!/(avatar_url|anh_mo|mo_url|grave_photo_url|photo_url|audio_url)/i.test(field)) return null;
   const empty = (value: unknown) => value == null || String(value).trim() === '' || String(value).trim() === '(trống)';
   if (empty(change.old_value) && !empty(change.new_value)) return `Thêm ${label.toLowerCase()}`;
@@ -200,6 +202,8 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
         const memberVisibleSources = new Set([
           'approve_request',
           'member_confirm',
+          'avatar-member',
+          'thay-mo-member',
           'xoa-anh-member',
           'xoa-anh-admin-da-duyet',
           'xoa-anh-admin-tu-choi',
