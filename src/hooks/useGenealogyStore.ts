@@ -3002,19 +3002,12 @@ export function useGenealogyStore() {
   const duyetXoaAnh = useCallback(
     async (item: MemberMedia) => {
       const sb = requireMediaTables();
-      const { error } = await sb.from('member_media').delete().eq('id', item.id);
-      if (error) throw new Error(`Không xóa được ảnh: ${error.message}`);
-      const isAvatar = item.kind === 'avatar';
-      const audit = await sb.from('member_changes').insert({
-        member_id: item.member_id,
-        field: isAvatar ? 'ket_qua_de_xuat_xoa_anh_dai_dien' : 'ket_qua_de_xuat_xoa_anh_mo',
-        old_value: item.url,
-        new_value: null,
-        changed_by: editorName.trim() || 'Admin',
-        source: 'xoa-anh-admin-da-duyet',
-        confirmed_by: 'Admin đã duyệt và xóa ảnh thành công',
+      const { error } = await sb.rpc('xu_ly_de_xuat_xoa_anh', {
+        p_media_id: item.id,
+        p_duyet: true,
+        p_ten_admin: editorName.trim() || 'Admin',
       });
-      if (audit.error) console.error('Không ghi được lịch sử duyệt xóa ảnh:', audit.error.message);
+      if (error) throw new Error(`Không duyệt xóa được ảnh: ${error.message}`);
       if (item.xoa_de_xuat_device_id && item.xoa_de_xuat_device_token_hash) {
         const notice = await sb.from('device_notifications').insert({
           device_id: item.xoa_de_xuat_device_id, device_token_hash: item.xoa_de_xuat_device_token_hash,
@@ -3036,22 +3029,12 @@ export function useGenealogyStore() {
   const giuAnh = useCallback(
     async (item: MemberMedia) => {
       const sb = requireMediaTables();
-      const { error } = await sb
-        .from('member_media')
-        .update({ xoa_de_xuat_boi: '', xoa_de_xuat_luc: null, xoa_de_xuat_device_id: '', xoa_de_xuat_device_token_hash: '' })
-        .eq('id', item.id);
-      if (error) throw new Error(`Không bỏ được đề xuất xóa: ${error.message}`);
-      const isAvatar = item.kind === 'avatar';
-      const audit = await sb.from('member_changes').insert({
-        member_id: item.member_id,
-        field: isAvatar ? 'ket_qua_de_xuat_xoa_anh_dai_dien' : 'ket_qua_de_xuat_xoa_anh_mo',
-        old_value: item.url,
-        new_value: item.url,
-        changed_by: editorName.trim() || 'Admin',
-        source: 'xoa-anh-admin-tu-choi',
-        confirmed_by: 'Admin không duyệt xóa, giữ lại ảnh',
+      const { error } = await sb.rpc('xu_ly_de_xuat_xoa_anh', {
+        p_media_id: item.id,
+        p_duyet: false,
+        p_ten_admin: editorName.trim() || 'Admin',
       });
-      if (audit.error) console.error('Không ghi được lịch sử từ chối xóa ảnh:', audit.error.message);
+      if (error) throw new Error(`Không xử lý từ chối đề xuất xóa ảnh: ${error.message}`);
       if (item.xoa_de_xuat_device_id && item.xoa_de_xuat_device_token_hash) {
         const notice = await sb.from('device_notifications').insert({
           device_id: item.xoa_de_xuat_device_id, device_token_hash: item.xoa_de_xuat_device_token_hash,
