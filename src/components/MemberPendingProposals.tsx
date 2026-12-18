@@ -82,7 +82,7 @@ export function MemberPendingProposals({ requests, media, members, onOpenMember,
                 <article key={'photo-' + entry.item.id} className="rounded-lg border border-stone-100 bg-stone-50 p-2.5">
                   <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
                     <FileImage className="h-3.5 w-3.5 text-amber-700" />
-                    Đề xuất xóa ảnh · {member?.ho_ten || 'Hồ sơ thành viên'}
+                    Đề xuất xóa {entry.item.kind === 'avatar' ? 'ảnh đại diện' : entry.item.kind === 'mo' ? 'ảnh mộ' : 'ảnh tư liệu'} · {member?.ho_ten || 'Hồ sơ thành viên'}
                   </p>
                   {entry.item.caption?.trim() && <p className="mt-1 text-xs text-stone-600">{entry.item.caption}</p>}
                   <p className="mt-1 text-[10px] text-stone-400">{displayTime(entry.item.xoa_de_xuat_luc)}</p>
