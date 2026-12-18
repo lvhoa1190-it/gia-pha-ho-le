@@ -1265,6 +1265,9 @@ export function App() {
           requests={store.pendingOnly}
           media={store.media}
           members={store.members}
+          onOpenMember={(member) => jumpAndFocusMember(member, true)}
+          onCancelRequest={store.cancelOwnPendingRequest}
+          onCancelPhoto={store.cancelOwnPhotoDeleteProposal}
         />
       )}
 
