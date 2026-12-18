@@ -175,13 +175,22 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
         : new Date(request.created_at).getTime() || 0;
       const events: Array<{
         kind: 'request';
-        event: 'submitted' | 'reviewed';
+        event: 'submitted' | 'reviewed' | 'cancelled';
         timestamp: number;
         request: typeof request;
       }> = [
         { kind: 'request', event: 'submitted', timestamp: submittedAt, request },
       ];
-      if (request.status !== 'PENDING') {
+      if (request.status === 'CANCELLED') {
+        events.push({
+          kind: 'request' as const,
+          event: 'cancelled' as const,
+          timestamp: request.reviewed_at
+            ? new Date(request.reviewed_at).getTime() || submittedAt
+            : submittedAt,
+          request,
+        });
+      } else if (request.status === 'APPROVED' || request.status === 'REJECTED') {
         events.push({
           kind: 'request' as const,
           event: 'reviewed' as const,
@@ -281,18 +290,24 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
             <article key={`request-${entry.request.req_id}-${entry.event}`} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-stone-900">
-                  {entry.event === 'reviewed'
-                    ? (entry.request.status === 'APPROVED' ? 'Admin duyệt đề xuất' : 'Admin từ chối đề xuất')
-                    : entry.request.type === 'THEM_NGUOI'
+                  {entry.event === 'cancelled'
+                    ? 'Thành viên hủy đề xuất'
+                    : entry.event === 'reviewed'
+                      ? (entry.request.status === 'APPROVED' ? 'Admin duyệt đề xuất' : 'Admin từ chối đề xuất')
+                      : entry.request.type === 'THEM_NGUOI'
                       ? (entry.request.changes?.vai_tro?.new === 'vo_dau' ? 'Đề xuất thêm vợ' : 'Đề xuất thêm con')
                       : 'Đề xuất cập nhật'}
                 </strong>
-                <span className={entry.event === 'reviewed'
-                  ? entry.request.status === 'APPROVED' ? 'rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800' : 'rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800'
-                  : 'rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900'}>
-                  {entry.event === 'reviewed'
-                    ? entry.request.status === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối'
-                    : 'Đã gửi đề xuất chờ duyệt'}
+                <span className={entry.event === 'cancelled'
+                  ? 'rounded bg-stone-200 px-1.5 py-0.5 font-bold text-stone-700'
+                  : entry.event === 'reviewed'
+                    ? entry.request.status === 'APPROVED' ? 'rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800' : 'rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800'
+                    : 'rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900'}>
+                  {entry.event === 'cancelled'
+                    ? 'Đã hủy'
+                    : entry.event === 'reviewed'
+                      ? entry.request.status === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối'
+                      : 'Đã gửi đề xuất chờ duyệt'}
                 </span>
                 <span className="text-stone-500">{formatChangeTime(new Date(entry.timestamp).toISOString())}</span>
               </div>
