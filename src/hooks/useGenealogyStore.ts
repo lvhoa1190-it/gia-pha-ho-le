@@ -2120,7 +2120,7 @@ export function useGenealogyStore() {
     setRequests(next);
     if (!isSupabaseConfigured) persistLocal(undefined, next);
     await reevaluateConfirmation(req.target_id, {
-      changedBy: req.by,
+      changedBy: String(req.changes?._changed_by?.new ?? req.by).trim() || req.by.trim(),
       confirmedBy: `Thành viên tự hủy đề xuất: ${req.note}`,
       requests: next,
     });
@@ -2208,8 +2208,8 @@ export function useGenealogyStore() {
 
       requestsRef.current = nextReqs;
       await reevaluateConfirmation(req.target_id, {
-        changedBy: editorName.trim() || 'Admin',
-        confirmedBy: `Sau khi từ chối đề xuất $ của ${req.by}`,
+        changedBy: String(req.changes?._changed_by?.new ?? req.by).trim() || req.by.trim(),
+        confirmedBy: `Admin (${reviewer}) từ chối đề xuất của ${req.by}`,
         requests: nextReqs,
       });
       showToast(`Đã từ chối đề xuất $.`, 'info');
