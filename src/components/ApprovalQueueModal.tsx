@@ -759,7 +759,12 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                             • Người gửi: {r.by} • {new Date(r.ts).toLocaleString('vi-VN')}
                           </span>
                         </div>
-                        <div className="text-stone-600 mt-1">Ghi chú: {r.note}</div>
+                        <div className="mt-1 space-y-0.5 text-stone-600">
+                          {Object.entries(r.changes || {}).filter(([field]) => !field.startsWith('_')).map(([field, delta]) => (
+                            <div key={field} className="break-words"><strong>{FIELD_LABELS[field as CsvColumnKey] || field}</strong>: {r.type === 'THEM_NGUOI' ? <strong>{String(delta.new ?? '(trống)')}</strong> : <>{String(delta.old ?? '(trống)')} → <strong>{String(delta.new ?? '(trống)')}</strong></>}</div>
+                          ))}
+                          {r.note?.trim() && <div>Ghi chú: {r.note}</div>}
+                        </div>
                       </div>
                     </div>
                   );
