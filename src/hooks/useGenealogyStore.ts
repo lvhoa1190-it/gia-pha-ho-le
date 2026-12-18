@@ -3022,7 +3022,7 @@ export function useGenealogyStore() {
       await deleteMediaFile(item.url);
       showToast('Đã duyệt xóa ảnh. Ô ảnh đã trống để tải ảnh mới.', 'success');
     },
-    [requireMediaTables, showToast],
+    [editorName, requireMediaTables, showToast],
   );
 
   /** Lệnh 031 (Admin): không đồng ý xóa — giữ ảnh, bỏ dòng chờ xóa. */
@@ -3048,7 +3048,7 @@ export function useGenealogyStore() {
       setMedia((prev) => prev.map((x) => (x.id === item.id ? { ...x, xoa_de_xuat_boi: '', xoa_de_xuat_luc: '', xoa_de_xuat_device_id: '', xoa_de_xuat_device_token_hash: '' } : x)));
       showToast('Đã giữ ảnh.', 'info');
     },
-    [requireMediaTables, showToast],
+    [editorName, requireMediaTables, showToast],
   );
 
   /**
