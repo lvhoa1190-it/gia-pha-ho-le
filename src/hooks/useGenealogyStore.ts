@@ -2115,7 +2115,7 @@ export function useGenealogyStore() {
       if (error) throw new Error(`Không hủy được đề xuất: ${error.message}`);
       if (data !== true) throw new Error('Đề xuất đã được Admin xử lý hoặc không còn thuộc thiết bị này.');
     }
-    const next = requestsRef.current.filter((item) => item.req_id !== req.req_id);
+    const next = requestsRef.current.map((item) => item.req_id === req.req_id ? { ...item, status: 'CANCELLED' as const } : item);
     requestsRef.current = next;
     setRequests(next);
     if (!isSupabaseConfigured) persistLocal(undefined, next);
