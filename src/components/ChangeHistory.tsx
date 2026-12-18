@@ -31,7 +31,15 @@ export function formatChangeTime(iso: string): string {
 
 function fieldLabel(field: string): string {
   if (field === '*') return 'Thêm / xóa người';
-  return FIELD_LABELS[field as CsvColumnKey] ?? field;
+  const mediaLabels: Record<string, string> = {
+    avatar_url: 'Ảnh đại diện',
+    anh_mo: 'Ảnh mộ',
+    mo_url: 'Ảnh mộ',
+    grave_photo_url: 'Ảnh mộ',
+    photo_url: 'Ảnh tư liệu',
+    audio_url: 'Ghi âm',
+  };
+  return mediaLabels[field] ?? FIELD_LABELS[field as CsvColumnKey] ?? field;
 }
 
 const ChangeRow: React.FC<{
@@ -44,12 +52,16 @@ const ChangeRow: React.FC<{
   <div className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
       <span className="font-bold text-stone-900">{fieldLabel(change.field)}</span>
-      {memberName && <span className="font-semibold text-red-800">{memberName}</span>}
       <span className="text-stone-500">{formatChangeTime(change.created_at)}</span>
       <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">
         {changeSourceLabel(change.source)}
       </span>
     </div>
+    {memberName && (
+      <div className="rounded-md bg-red-50 px-2 py-1 text-red-900 break-words">
+        Người có thay đổi: <strong>{memberName}</strong>
+      </div>
+    )}
     <div className="break-words">
       <span className="text-stone-500 line-through decoration-stone-400">
         {formatChangeValue(change.field, change.old_value)}
