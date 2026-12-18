@@ -765,10 +765,13 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                             {target?.ho_ten || 'Người trong gia phả'}
                           </strong>
                           <span className="text-stone-500">
-                            • Người gửi: {r.by} • {new Date(r.reviewed_at || r.ts).toLocaleString('vi-VN')}
+                            • {new Date(r.reviewed_at || r.ts).toLocaleString('vi-VN')}
                           </span>
                         </div>
                         <div className="mt-1 space-y-0.5 text-stone-600">
+                          <div>Người đề xuất: <strong>{r.by || 'Chưa rõ'}</strong></div>
+                          <div>Người sửa: <strong>{String(r.changes?._changed_by?.new ?? r.by ?? '').trim() || 'Chưa ghi nhận người sửa'}</strong></div>
+                          {r.reviewed_by && <div>Người xử lý: <strong>Admin ({r.reviewed_by})</strong></div>}
                           {Object.entries(r.changes || {}).filter(([field]) => !field.startsWith('_')).map(([field, delta]) => (
                             <div key={field} className="break-words"><strong>{FIELD_LABELS[field as CsvColumnKey] || field}</strong>: {r.type === 'THEM_NGUOI' ? <strong>{String(delta.new ?? '(trống)')}</strong> : <>{String(delta.old ?? '(trống)')} → <strong>{String(delta.new ?? '(trống)')}</strong></>}</div>
                           ))}
