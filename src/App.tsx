@@ -1474,7 +1474,8 @@ export function App() {
             onUpdateReminderSettings={store.updateReminderSettings}
             initialTab={approvalInitialTab}
             onOpenMember={(member) => {
-              setApprovalModalOpen(false);
+              // Giữ bảng FIFO đang mở phía dưới; chỉ mở hồ sơ thành viên ở lớp trên.
+              // Khi đóng hồ sơ bằng X, Admin quay lại đúng hàng chờ đang xem.
               jumpAndFocusMember(member, true);
             }}
             onClose={() => setApprovalModalOpen(false)}
