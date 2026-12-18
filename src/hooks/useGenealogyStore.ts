@@ -2052,9 +2052,13 @@ export function useGenealogyStore() {
             device_id: req.device_id ?? '',
             device_token_hash: req.device_token_hash,
             request_id: req.req_id,
-            target_id: req.target_id,
+            target_id: req.changes._related_member_id?.new
+              ? String(req.changes._related_member_id.new)
+              : req.target_id,
             status: 'APPROVED',
-            target_name: updatedMember.ho_ten,
+            target_name: req.changes._related_member_id?.new
+              ? (membersRef.current.find((m) => m.id === String(req.changes._related_member_id.new))?.ho_ten ?? String(req.changes._related_member_id.new))
+              : updatedMember.ho_ten,
             sender_name: req.by,
             note: req.note,
           });
@@ -2131,9 +2135,13 @@ export function useGenealogyStore() {
             device_id: req.device_id ?? '',
             device_token_hash: req.device_token_hash,
             request_id: req.req_id,
-            target_id: req.target_id,
+            target_id: req.changes._related_member_id?.new
+              ? String(req.changes._related_member_id.new)
+              : req.target_id,
             status: 'REJECTED',
-            target_name: members.find((m) => m.id === req.target_id)?.ho_ten ?? req.target_id,
+            target_name: req.changes._related_member_id?.new
+              ? (membersRef.current.find((m) => m.id === String(req.changes._related_member_id.new))?.ho_ten ?? String(req.changes._related_member_id.new))
+              : (members.find((m) => m.id === req.target_id)?.ho_ten ?? req.target_id),
             sender_name: req.by,
             note: req.note,
           });
