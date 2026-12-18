@@ -145,9 +145,9 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   const [rows, setRows] = useState<MemberChange[]>([]);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
+  // Hiển thị đủ vòng đời đề xuất: đang chờ, đã duyệt và đã từ chối.
   const requestRows = pendingRequests.filter(
-    (request) => request.target_id === member.id &&
-      (request.status === 'APPROVED' || request.status === 'REJECTED'),
+    (request) => request.target_id === member.id,
   );
   const timeline = [
     ...rows.map((change) => ({
@@ -156,10 +156,13 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
       change,
     })),
     ...requestRows.map((request) => {
+      const eventTime = request.reviewed_at || request.created_at;
       const rawTs = Number(request.ts || 0);
-      const timestamp = rawTs > 0
-        ? (rawTs < 1_000_000_000_000 ? rawTs * 1000 : rawTs)
-        : new Date(request.created_at).getTime() || 0;
+      const timestamp = request.reviewed_at
+        ? new Date(request.reviewed_at).getTime() || 0
+        : rawTs > 0
+          ? (rawTs < 1_000_000_000_000 ? rawTs * 1000 : rawTs)
+          : new Date(eventTime).getTime() || 0;
       return { kind: 'request' as const, timestamp, request };
     }),
   ].sort((a, b) => b.timestamp - a.timestamp);
@@ -234,13 +237,16 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
             <article key={`request-${entry.request.req_id}`} className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <strong className="text-stone-900">{entry.request.type === 'THEM_NGUOI' ? 'Đề xuất thêm người' : 'Đề xuất cập nhật'}</strong>
-                <span className={entry.request.status === 'APPROVED' ? 'rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800' : 'rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800'}>
-                  {entry.request.status === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối'}
+                <span className={entry.request.status === 'APPROVED' ? 'rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800' : entry.request.status === 'REJECTED' ? 'rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800' : 'rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900'}>
+                  {entry.request.status === 'APPROVED' ? 'Đã duyệt' : entry.request.status === 'REJECTED' ? 'Đã từ chối' : 'Chờ Admin duyệt'}
                 </span>
                 <span className="text-stone-500">{formatChangeTime(new Date(entry.timestamp).toISOString())}</span>
               </div>
               <p className="text-stone-600">Người đề xuất: <strong>{entry.request.by || 'Chưa rõ'}</strong></p>
-              {Object.entries(entry.request.changes || {}).filter(([field]) => field !== '_action').slice(0, 5).map(([field, delta]) => (
+              {entry.request.reviewed_by && (
+                <p className="text-stone-600">Người xử lý: <strong>Admin ({entry.request.reviewed_by})</strong></p>
+              )}
+              {Object.entries(entry.request.changes || {}).filter(([field]) => field !== '_action').map(([field, delta]) => (
                 <p key={field} className="break-words text-stone-600"><strong>{fieldLabel(field)}</strong>: {String(delta.old ?? '(trống)')} → <strong>{String(delta.new ?? '(trống)')}</strong></p>
               ))}
               {entry.request.note?.trim() && <p className="text-stone-600">Ghi chú: {entry.request.note}</p>}
