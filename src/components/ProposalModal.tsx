@@ -55,6 +55,9 @@ interface ProposalModalProps {
   initialSenderName?: string;
   /** Ghi chú điền sẵn (vd quan hệ tự khai ở trang xác nhận). */
   initialNote?: string;
+  /** Tên người trực tiếp thao tác theo mục Bạn là ai. */
+  editorName?: string;
+  onEditorNameChange?: (name: string) => void;
 }
 
 const EDITABLE_PROFILE_FIELDS: CsvColumnKey[] = [
@@ -97,6 +100,8 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
   editOnly = false,
   initialSenderName,
   initialNote,
+  editorName = '',
+  onEditorNameChange,
 }) => {
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
@@ -409,6 +414,16 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
       return;
     }
 
+    let changedBy = editorName.trim();
+    if (!changedBy) {
+      changedBy = (window.prompt('Ai đang trực tiếp lập đề xuất? Nhập tên người thao tác (như mục “Bạn là ai”):') ?? '').trim();
+      if (!changedBy) {
+        setErrorMsg('Cần nhập tên người trực tiếp thao tác để ghi đúng lịch sử.');
+        return;
+      }
+      onEditorNameChange?.(changedBy);
+    }
+
     setSubmitting(true);
     try {
       try {
@@ -428,7 +443,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         type: requestTypeOverride ?? reqType,
         note: note.trim(),
         by: senderName.trim(),
-        changes: computedChanges,
+        changes: { ...computedChanges, _changed_by: { old: '', new: changedBy } },
       });
       onClose();
       onSubmitted?.(activeMember);
