@@ -696,6 +696,17 @@ export function MemberDetailDrawer({
           data-vung="chan"
           className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2 max-h-[45dvh] overflow-y-auto overscroll-contain shadow-[0_-4px_10px_rgba(0,0,0,0.06)]"
         >
+          {role === 'admin' && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+                onClick={() => onOpenDirectAdminEdit(member)}
+              >
+                <Pencil className="w-4 h-4" /> Sửa trực tiếp (Admin)
+              </button>
+            </div>
+          )}
           {onConfirmMember && (
             <div
               id="xac-nhan-cuoi-ho-so"
@@ -841,15 +852,6 @@ export function MemberDetailDrawer({
             >
               <GitBranch className="w-3.5 h-3.5" /> Xem riêng nhánh
             </button>
-            {role === 'admin' && (
-              <button
-                type="button"
-                className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold flex items-center gap-1 cursor-pointer"
-                onClick={() => onOpenDirectAdminEdit(member)}
-              >
-                <Pencil className="w-3.5 h-3.5" /> Sửa trực tiếp (Admin)
-              </button>
-            )}
           </div>
           )}
         </div>
