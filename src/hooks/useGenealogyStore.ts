@@ -2716,68 +2716,46 @@ export function useGenealogyStore() {
       }
       const blob = await compressImage(file, 1024);
       const url = await uploadMediaFile(memberId, 'avatar', blob);
-      if (role === 'member') {
-        // Lệnh 004: Thành viên qua RPC, bắt buộc tên người tải, ghi lịch sử.
-        let ten = editorName.trim();
+      // Admin và thành viên dùng chung RPC để mọi lần thêm/đổi ảnh đều ghi
+      // old_value -> new_value vào member_changes, không bỏ sót khi thay ảnh cũ.
+      let ten = editorName.trim();
+      if (!ten) {
+        ten = (window.prompt('Bạn là ai? Nhập họ tên người tải ảnh đại diện:') ?? '').trim();
         if (!ten) {
-          ten = (window.prompt('Bạn là ai? Nhập họ tên người tải ảnh đại diện:') ?? '').trim();
-          if (!ten) {
-            await deleteMediaFile(url);
-            throw new Error('Phải điền tên người tải ảnh đại diện.');
-          }
-          setEditorName(ten);
-        }
-        const { error: rpcError } = await sb.rpc('set_member_avatar', {
-          p_member_id: memberId,
-          p_avatar_url: url,
-          p_ten_nguoi_tai: ten,
-        });
-        if (rpcError) {
           await deleteMediaFile(url);
-          throw new Error(
-            /cho duyet xoa/i.test(rpcError.message) ? CHO_XOA_THONG_BAO : `Không lưu được ảnh đại diện: ${rpcError.message}`,
-          );
+          throw new Error('Phải điền tên người tải ảnh đại diện.');
         }
-        const signedAvatar = await signedMediaUrl(url);
-        // Lệnh 031: lấy đúng mã ảnh trên máy chủ (để bấm xóa ngay sau khi tải vẫn đúng ảnh).
-        const { data: realRow } = await sb
-          .from('member_media')
-          .select('*')
-          .eq('member_id', memberId)
-          .eq('kind', 'avatar')
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        setMedia((prev) => [
-          ...prev.filter((x) => !(x.member_id === memberId && x.kind === 'avatar')),
-          normalizeMediaRow(
-            realRow
-              ? { ...realRow, url: signedAvatar }
-              : { id: `avatar-${memberId}-${Date.now()}`, member_id: memberId, kind: 'avatar', url: signedAvatar, caption: '', created_at: new Date().toISOString() },
-          ),
-        ]);
-        showToast('Đã cập nhật ảnh đại diện.', 'success');
-        return;
+        setEditorName(ten);
       }
-      const { data, error } = await sb
-        .from('member_media')
-        .insert({ member_id: memberId, kind: 'avatar', url, caption: '' })
-        .select('*')
-        .single();
-      if (error) {
+      const { error: rpcError } = await sb.rpc('set_member_avatar', {
+        p_member_id: memberId,
+        p_avatar_url: url,
+        p_ten_nguoi_tai: ten,
+      });
+      if (rpcError) {
         await deleteMediaFile(url);
-        throw new Error(`Không lưu được ảnh đại diện: ${error.message}`);
+        throw new Error(
+          /cho duyet xoa/i.test(rpcError.message) ? CHO_XOA_THONG_BAO : `Không lưu được ảnh đại diện: ${rpcError.message}`,
+        );
       }
-      const oldAvatars = media.filter((x) => x.member_id === memberId && x.kind === 'avatar');
+      const signedAvatar = await signedMediaUrl(url);
+      const { data: realRow } = await sb
+        .from('member_media')
+        .select('*')
+        .eq('member_id', memberId)
+        .eq('kind', 'avatar')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
       setMedia((prev) => [
         ...prev.filter((x) => !(x.member_id === memberId && x.kind === 'avatar')),
-        normalizeMediaRow(data),
+        normalizeMediaRow(
+          realRow
+            ? { ...realRow, url: signedAvatar }
+            : { id: `avatar-${memberId}-${Date.now()}`, member_id: memberId, kind: 'avatar', url: signedAvatar, caption: '', created_at: new Date().toISOString() },
+        ),
       ]);
-      for (const old of oldAvatars) {
-        await sb.from('member_media').delete().eq('id', old.id);
-        await deleteMediaFile(old.url);
-      }
-      showToast('Đã cập nhật ảnh đại diện.', 'success');
+      showToast('Đã cập nhật ảnh đại diện và ghi lịch sử.', 'success');
     },
     [editorName, media, requireMediaTables, role, setEditorName, showToast],
   );
