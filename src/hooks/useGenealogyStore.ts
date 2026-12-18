@@ -2100,6 +2100,53 @@ export function useGenealogyStore() {
     [buildContext, editorName, fetchFreshMembers, members, persistLocal, pushUndo, reevaluateConfirmation, requests, showToast, upsertMembersBatch, withSpouseNoteSync]
   );
 
+  // Thành viên: hủy riêng đề xuất đang chờ từ đúng thiết bị đã gửi.
+  const cancelOwnPendingRequest = useCallback(async (req: PendingRequest) => {
+    if (role !== 'member' || req.device_id !== deviceIdentity.id || req.status !== 'PENDING') {
+      throw new Error('Chỉ được hủy đề xuất đang chờ do thiết bị này gửi.');
+    }
+    if (isSupabaseConfigured && supabase) {
+      const tokenHash = await getDeviceTokenHash();
+      const { data, error } = await supabase.rpc('cancel_member_pending_request', {
+        p_req_id: req.req_id,
+        p_device_id: deviceIdentity.id,
+        p_device_token_hash: tokenHash,
+      });
+      if (error) throw new Error(`Không hủy được đề xuất: ${error.message}`);
+      if (data !== true) throw new Error('Đề xuất đã được Admin xử lý hoặc không còn thuộc thiết bị này.');
+    }
+    const next = requestsRef.current.filter((item) => item.req_id !== req.req_id);
+    requestsRef.current = next;
+    setRequests(next);
+    if (!isSupabaseConfigured) persistLocal(undefined, next);
+    await reevaluateConfirmation(req.target_id, {
+      changedBy: req.by,
+      confirmedBy: `Thành viên tự hủy đề xuất: ${req.note}`,
+      requests: next,
+    });
+    showToast('Đã hủy đề xuất.', 'success');
+  }, [persistLocal, reevaluateConfirmation, role, showToast]);
+
+  // Thành viên: hủy yêu cầu xóa ảnh của chính thiết bị đã gửi.
+  const cancelOwnPhotoDeleteProposal = useCallback(async (item: MemberMedia) => {
+    if (role !== 'member' || item.xoa_de_xuat_device_id !== deviceIdentity.id || !item.xoa_de_xuat_boi) {
+      throw new Error('Chỉ được hủy đề xuất xóa ảnh do thiết bị này gửi.');
+    }
+    const sb = requireMediaTables();
+    const tokenHash = await getDeviceTokenHash();
+    const { data, error } = await sb.rpc('cancel_member_photo_delete', {
+      p_media_id: item.id,
+      p_device_id: deviceIdentity.id,
+      p_device_token_hash: tokenHash,
+    });
+    if (error) throw new Error(`Không hủy được đề xuất xóa ảnh: ${error.message}`);
+    if (data !== true) throw new Error('Đề xuất xóa ảnh đã được Admin xử lý hoặc không còn thuộc thiết bị này.');
+    setMedia((prev) => prev.map((mediaItem) => mediaItem.id === item.id
+      ? { ...mediaItem, xoa_de_xuat_boi: '', xoa_de_xuat_luc: '', xoa_de_xuat_device_id: '', xoa_de_xuat_device_token_hash: '' }
+      : mediaItem));
+    showToast('Đã hủy đề xuất xóa ảnh. Ảnh vẫn được giữ nguyên.', 'success');
+  }, [requireMediaTables, role, showToast]);
+
   // Admin: Reject pending request
   const rejectPendingRequest = useCallback(
     async (req: PendingRequest) => {
@@ -3313,6 +3360,8 @@ export function useGenealogyStore() {
     submitPendingRequest,
     approvePendingRequest,
     rejectPendingRequest,
+    cancelOwnPendingRequest,
+    cancelOwnPhotoDeleteProposal,
     adminUpdateMembers,
     adminDeleteMember,
     undoLastAction,
