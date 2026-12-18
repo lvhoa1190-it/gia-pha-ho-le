@@ -1884,7 +1884,7 @@ export function useGenealogyStore() {
       // Mục 4: đề xuất mới có thể tạo tranh chấp (2 giá trị khác nhau cùng
       // một ô) — tính lại trạng thái xác nhận của người đó ngay.
       await reevaluateConfirmation(params.targetId, {
-        changedBy: params.by.trim(),
+        changedBy: String(params.changes?._changed_by?.new ?? params.by).trim() || params.by.trim(),
         confirmedBy: `Đề xuất sửa của ${params.by.trim()} — ${params.note.trim()}`,
         requests: nextReqs,
       });
@@ -2001,10 +2001,11 @@ export function useGenealogyStore() {
       }
 
       const approveAdminName = editorName.trim() || 'Admin';
+      const requestEditorName = String(req.changes?._changed_by?.new ?? req.by).trim() || req.by;
       const approveCtx = buildContext({
         source: 'approve_request',
-        // Người sửa là thành viên đề xuất; người xác nhận là Admin thực sự duyệt.
-        changedBy: req.by,
+        // Người sửa là người trực tiếp lập đề xuất; người xác nhận là Admin thực sự duyệt.
+        changedBy: requestEditorName,
         confirmedBy:
           `Admin (${approveAdminName}) đã duyệt đề xuất của ${req.by}` +
           (req.note ? ` — Ghi chú: ${req.note}` : '') +
@@ -2082,7 +2083,7 @@ export function useGenealogyStore() {
         membersRef.current = [...membersRef.current, updatedMember];
       }
       await reevaluateConfirmation(req.target_id, {
-        changedBy: editorName.trim() || 'Admin',
+        changedBy: requestEditorName,
         confirmedBy: `Sau khi duyệt đề xuất $ của ${req.by}${
           opts.disputeReason?.trim() ? ` [Phân xử tranh chấp: ${opts.disputeReason.trim()}]` : ''
         }`,
