@@ -2962,11 +2962,20 @@ export function useGenealogyStore() {
     async (item: MemberMedia) => {
       const sb = requireMediaTables();
       if (role === 'admin') {
-        const { error } = await sb.from('member_media').delete().eq('id', item.id);
+        let ten = editorName.trim();
+        if (!ten) {
+          ten = (window.prompt('Admin nào đang trực tiếp xóa ảnh? Nhập tên Admin:') ?? '').trim();
+          if (!ten) throw new Error('Cần nhập tên Admin để ghi đúng người xóa vào lịch sử.');
+          setEditorName(ten);
+        }
+        const { error } = await sb.rpc('xoa_anh_admin_truc_tiep', {
+          p_media_id: item.id,
+          p_ten_admin: ten,
+        });
         if (error) throw new Error(`Không xóa được ảnh: ${error.message}`);
         setMedia((prev) => prev.filter((x) => x.id !== item.id));
         await deleteMediaFile(item.url);
-        showToast('Đã xóa ảnh.', 'info');
+        showToast('Đã xóa ảnh. Lịch sử đã ghi tên Admin thực hiện.', 'success');
         return;
       }
       if (role !== 'member') throw new Error('Cần đăng nhập để xóa ảnh.');
