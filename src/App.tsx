@@ -1142,10 +1142,16 @@ export function App() {
                 className="flex-1 min-w-0 inline-flex items-center gap-1.5 font-bold text-amber-950 cursor-pointer text-left"
               >
                 <Bell className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate-vn">
-                  {upcomingGio[0].daysLeft === 0
-                    ? `Hôm nay là giỗ ${upcomingGio[0].member.ho_ten}`
-                    : `Giỗ sắp tới (${upcomingGio.length}) • ${upcomingGio[0].member.ho_ten} • ${daysLeftLabel(upcomingGio[0].daysLeft)}`}
+                <span className={upcomingGio[0].daysLeft === 0 ? 'min-w-0 flex-1 text-center leading-tight' : 'truncate-vn'}>
+                  {upcomingGio[0].daysLeft === 0 ? (
+                    <span className="flex flex-col items-center">
+                      <span>Hôm nay là ngày giỗ</span>
+                      <span className="font-extrabold text-amber-800">{upcomingGio[0].member.ho_ten}</span>
+                      <span className="text-[10px] tracking-wide text-amber-800">✦ THÀNH KÍNH TƯỞNG NHỚ ✦</span>
+                    </span>
+                  ) : (
+                    `Giỗ sắp tới (${upcomingGio.length}) • ${upcomingGio[0].member.ho_ten} • ${daysLeftLabel(upcomingGio[0].daysLeft)}`
+                  )}
                 </span>
                 {gioListOpen ? (
                   <ChevronUp className="w-4 h-4 shrink-0" />
@@ -1197,9 +1203,16 @@ export function App() {
           {/* Màn rộng: chip xuống hàng, hiện trọn vẹn, không cuộn ngang/cắt chữ */}
           <div className={upcomingGio[0].daysLeft === 0 ? 'relative z-10 hidden sm:flex items-start gap-2 text-xs min-w-0' : 'hidden sm:flex items-start gap-2 text-xs min-w-0'}>
             <span className="font-bold text-amber-950 flex items-center gap-1 shrink-0 pt-1">
-              <Bell className="w-3.5 h-3.5" /> {upcomingGio[0].daysLeft === 0
-                ? `Hôm nay là giỗ ${upcomingGio[0].member.ho_ten}`
-                : `Giỗ sắp tới${store.gioSelectedIds.length > 0 ? ' (đã chọn)' : ''}:`}
+              <Bell className="w-3.5 h-3.5" />
+              {upcomingGio[0].daysLeft === 0 ? (
+                <span className="flex flex-col leading-tight">
+                  <span>Hôm nay là ngày giỗ</span>
+                  <span className="font-extrabold">{upcomingGio[0].member.ho_ten}</span>
+                  <span className="text-[10px] tracking-wide">✦ THÀNH KÍNH TƯỞNG NHỚ ✦</span>
+                </span>
+              ) : (
+                `Giỗ sắp tới${store.gioSelectedIds.length > 0 ? ' (đã chọn)' : ''}:`
+              )}
             </span>
             <div className="flex flex-1 min-w-0 flex-wrap gap-1.5 py-0.5">
               {upcomingGio.map((item) => (
