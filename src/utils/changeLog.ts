@@ -118,7 +118,12 @@ export function isMissingMemberChangesTableError(error: {
 }
 
 export function changeSourceLabel(source: string): string {
-  return CHANGE_SOURCE_LABELS[source as ChangeSource] ?? source;
+  const mediaDeleteLabels: Record<string, string> = {
+    'xoa-anh-member': 'ĐANG CHỜ XÁC NHẬN',
+    'xoa-anh-admin-da-duyet': 'ĐÃ XÁC NHẬN XÓA THÀNH CÔNG',
+    'xoa-anh-admin-tu-choi': 'KHÔNG DUYỆT – GIỮ LẠI ẢNH',
+  };
+  return mediaDeleteLabels[source] ?? CHANGE_SOURCE_LABELS[source as ChangeSource] ?? source;
 }
 
 /** Giá trị hiển thị trong lịch sử: trống -> "(trống)", boolean '1'/'' -> Có/Không. */
