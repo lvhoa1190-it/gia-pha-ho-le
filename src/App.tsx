@@ -1112,9 +1112,30 @@ export function App() {
       {/* Nhắc giỗ sắp tới (30 ngày) — hiện sau đăng nhập, bấm tên để tới thẻ.
           Điện thoại: hàng gọn xổ xuống thành danh sách; màn rộng: chip ngang. */}
       {upcomingGio.length > 0 && !gioBannerDismissed && (
-        <div className="px-3 sm:px-4 py-2 bg-amber-100 border-b border-amber-300 shrink-0 z-20">
+        <div className={`relative isolate px-3 sm:px-4 py-2 shrink-0 z-20 overflow-hidden ${
+          upcomingGio[0].daysLeft === 0
+            ? 'bg-slate-950 border-b border-cyan-200/80 shadow-[inset_0_0_18px_rgba(125,211,252,0.22)]'
+            : 'bg-amber-100 border-b border-amber-300'
+        }`}>
+          {upcomingGio[0].daysLeft === 0 && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+            >
+              <div
+                className="absolute -inset-x-8 inset-y-0 animate-pulse opacity-80"
+                style={{
+                  backgroundImage:
+                    'radial-gradient(ellipse at 12% 50%, rgba(125,211,252,0.34), transparent 34%), radial-gradient(ellipse at 88% 50%, rgba(191,219,254,0.30), transparent 34%), linear-gradient(105deg, transparent 28%, rgba(255,255,255,0.13) 48%, transparent 66%)',
+                }}
+              />
+              <div className="absolute inset-x-2 inset-y-1 rounded-md border border-cyan-100/50 shadow-[0_0_10px_rgba(125,211,252,0.35),inset_0_0_10px_rgba(125,211,252,0.12)]" />
+              <span className="absolute left-[12%] top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45 bg-white shadow-[0_0_7px_3px_rgba(186,230,253,0.9)] animate-pulse" />
+              <span className="absolute right-[12%] top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45 bg-white shadow-[0_0_7px_3px_rgba(186,230,253,0.9)] animate-pulse" />
+            </div>
+          )}
           {/* Điện thoại */}
-          <div className="sm:hidden">
+          <div className={upcomingGio[0].daysLeft === 0 ? 'relative z-10 sm:hidden' : 'sm:hidden'}>
             <div className="flex items-center gap-2 text-xs">
               <button
                 type="button"
@@ -1176,7 +1197,7 @@ export function App() {
             )}
           </div>
           {/* Màn rộng: chip xuống hàng, hiện trọn vẹn, không cuộn ngang/cắt chữ */}
-          <div className="hidden sm:flex items-start gap-2 text-xs min-w-0">
+          <div className={upcomingGio[0].daysLeft === 0 ? 'relative z-10 hidden sm:flex items-start gap-2 text-xs min-w-0' : 'hidden sm:flex items-start gap-2 text-xs min-w-0'}>
             <span className="font-bold text-amber-950 flex items-center gap-1 shrink-0 pt-1">
               <Bell className="w-3.5 h-3.5" /> {upcomingGio[0].daysLeft === 0
                 ? `Hôm nay là giỗ ${upcomingGio[0].member.ho_ten}`
