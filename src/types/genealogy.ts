@@ -153,6 +153,9 @@ export interface PendingRequest {
   /** Nhận diện trình duyệt gửi đề xuất; khóa băm dùng để gửi thông báo riêng. */
   device_id?: string;
   device_token_hash?: string;
+  /** Admin xử lý đề xuất và thời điểm xử lý. */
+  reviewed_by?: string;
+  reviewed_at?: string;
 }
 
 export type UserRole = 'guest' | 'member' | 'admin';
