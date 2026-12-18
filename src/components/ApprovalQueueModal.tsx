@@ -400,9 +400,17 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                       )}
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={(event) => {
                           setDeltaHighlight(req.req_id);
-                          document.getElementById(`approval-delta-${req.req_id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          const targetEl = document.getElementById(`approval-delta-${req.req_id}`);
+                          const scrollContainer = (event.currentTarget as HTMLElement).closest('.overflow-y-auto');
+                          if (targetEl && scrollContainer) {
+                            const containerRect = scrollContainer.getBoundingClientRect();
+                            const targetRect = targetEl.getBoundingClientRect();
+                            const top = scrollContainer.scrollTop + targetRect.top - containerRect.top
+                              - scrollContainer.clientHeight / 2 + targetRect.height / 2;
+                            scrollContainer.scrollTo({ top, behavior: 'smooth' });
+                          }
                         }}
                         className="mx-4 mt-3 inline-flex items-center gap-1 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-xs font-bold text-sky-900 underline underline-offset-2 hover:bg-sky-100 cursor-pointer"
                         title="Đi tới đúng bảng chi tiết các trường thay đổi"
