@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Clock3, FileImage, FileText } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clock3, FileImage, FileText, Eye, XCircle } from 'lucide-react';
 import { deviceIdentity } from '../lib/supabase';
 import type { CsvColumnKey, Member, MemberMedia, PendingRequest } from '../types/genealogy';
 import { FIELD_LABELS } from '../types/genealogy';
@@ -8,6 +8,9 @@ type Props = {
   requests: PendingRequest[];
   media: MemberMedia[];
   members: Member[];
+  onOpenMember: (member: Member) => void;
+  onCancelRequest: (request: PendingRequest) => Promise<void>;
+  onCancelPhoto: (item: MemberMedia) => Promise<void>;
 };
 
 function displayValue(value: string | number | null | undefined): string {
@@ -20,8 +23,15 @@ function displayTime(value: number | string | null | undefined): string {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('vi-VN');
 }
 
-export function MemberPendingProposals({ requests, media, members }: Props) {
+export function MemberPendingProposals({ requests, media, members, onOpenMember, onCancelRequest, onCancelPhoto }: Props) {
   const [expanded, setExpanded] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const runCancel = async (id: string, label: string, action: () => Promise<void>) => {
+    if (!window.confirm(`Ông/bà có chắc muốn hủy đề xuất này?\\n\\n${label}\\n\\nẢnh hoặc hồ sơ hiện tại sẽ không bị xóa.`)) return;
+    setBusyId(id);
+    try { await action(); } catch (error) { window.alert(error instanceof Error ? error.message : 'Không hủy được đề xuất.'); }
+    finally { setBusyId(null); }
+  };
   const pending = useMemo(() => {
     const ownRequests = requests
       .filter((request) => request.status === 'PENDING' && request.device_id === deviceIdentity.id)
@@ -76,6 +86,10 @@ export function MemberPendingProposals({ requests, media, members }: Props) {
                   </p>
                   {entry.item.caption?.trim() && <p className="mt-1 text-xs text-stone-600">{entry.item.caption}</p>}
                   <p className="mt-1 text-[10px] text-stone-400">{displayTime(entry.item.xoa_de_xuat_luc)}</p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {member && <button type="button" onClick={() => onOpenMember(member)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>}
+                    <button type="button" disabled={busyId === 'photo-' + entry.item.id} onClick={() => runCancel('photo-' + entry.item.id, member?.ho_ten || 'Đề xuất xóa ảnh', () => onCancelPhoto(entry.item))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'photo-' + entry.item.id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>
+                  </div>
                 </article>
               );
             }
@@ -100,6 +114,10 @@ export function MemberPendingProposals({ requests, media, members }: Props) {
                 </div>
                 {request.note?.trim() && <p className="mt-1 text-[11px] text-stone-600">Ghi chú: {request.note}</p>}
                 <p className="mt-1 text-[10px] text-stone-400">{displayTime(request.ts || request.created_at)}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {member && <button type="button" onClick={() => onOpenMember(member)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>}
+                  <button type="button" disabled={busyId === 'request-' + request.req_id} onClick={() => runCancel('request-' + request.req_id, member?.ho_ten || displayValue(request.changes?.ho_ten?.new), () => onCancelRequest(request))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'request-' + request.req_id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>
+                </div>
               </article>
             );
           })}
