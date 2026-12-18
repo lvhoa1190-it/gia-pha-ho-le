@@ -1513,6 +1513,10 @@ export function App() {
             members={store.members}
             fetchChangeHistory={store.fetchChangeHistory}
             onClose={() => setChangeHistoryModalOpen(false)}
+            onOpenMember={(member) => {
+              setChangeHistoryModalOpen(false);
+              jumpAndFocusMember(member, true);
+            }}
           />
 
           <AdminDirectEditModal
