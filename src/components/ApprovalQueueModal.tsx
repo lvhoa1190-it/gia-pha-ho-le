@@ -737,7 +737,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
             <div className="space-y-2.5">
               {historyList.length === 0 ? (
                 <div className="text-center py-12 text-stone-500 text-sm">
-                  Chưa có lịch sử phê duyệt / từ chối nào.
+                  Chưa có lịch sử xử lý đề xuất nào.
                 </div>
               ) : (
                 historyList.map((r) => {
@@ -753,16 +753,18 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                             className={`px-2 py-0.5 rounded font-bold text-[10px] ${
                               r.status === 'APPROVED'
                                 ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-rose-100 text-rose-800'
+                                : r.status === 'CANCELLED'
+                                  ? 'bg-stone-200 text-stone-700'
+                                  : 'bg-rose-100 text-rose-800'
                             }`}
                           >
-                            {r.status === 'APPROVED' ? 'ĐÃ DUYỆT' : 'TỪ CHỐI'}
+                            {r.status === 'APPROVED' ? 'ĐÃ DUYỆT' : r.status === 'CANCELLED' ? 'THÀNH VIÊN ĐÃ HỦY' : 'ADMIN TỪ CHỐI'}
                           </span>
                           <strong className="text-stone-900">
                             {target?.ho_ten || 'Người trong gia phả'}
                           </strong>
                           <span className="text-stone-500">
-                            • Người gửi: {r.by} • {new Date(r.ts).toLocaleString('vi-VN')}
+                            • Người gửi: {r.by} • {new Date(r.reviewed_at || r.ts).toLocaleString('vi-VN')}
                           </span>
                         </div>
                         <div className="mt-1 space-y-0.5 text-stone-600">
