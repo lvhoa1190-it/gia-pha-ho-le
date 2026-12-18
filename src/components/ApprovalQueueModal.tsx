@@ -542,35 +542,29 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                                   )}
                                 </div>
 
-                                <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                  <div className="bg-white/80 p-2 rounded border border-stone-200">
-                                    <div className="text-[10px] text-stone-500">
-                                      Giá trị gốc lúc gửi (old):
-                                    </div>
-                                    <div className="font-medium text-stone-700 break-words">
-                                      {oldVal || <em className="text-stone-400">(Trống)</em>}
-                                    </div>
-                                    {isConflict && (
-                                      <div className="mt-1 pt-1 border-t border-amber-300">
-                                        <div className="text-[10px] font-bold text-amber-900">
-                                          Giá trị HIỆN TẠI trên hệ thống:
-                                        </div>
-                                        <div className="font-bold text-amber-950 break-words">
-                                          {currentVal || <em className="text-stone-400">(Trống)</em>}
-                                        </div>
-                                      </div>
-                                    )}
+                                {isCreateNew ? (
+                                  <div className="mt-1.5 bg-emerald-50/70 p-2.5 rounded border border-emerald-200">
+                                    <div className="text-[10px] text-emerald-800 font-semibold">Thông tin cần thêm:</div>
+                                    <div className="font-bold text-emerald-950 break-words">{newVal || <em className="text-stone-400">(Trống)</em>}</div>
                                   </div>
-
-                                  <div className="bg-emerald-50/70 p-2 rounded border border-emerald-200">
-                                    <div className="text-[10px] text-emerald-800 font-semibold">
-                                      Giá trị đề xuất mới (new):
+                                ) : (
+                                  <div className="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div className="bg-white/80 p-2 rounded border border-stone-200">
+                                      <div className="text-[10px] text-stone-500">Giá trị gốc lúc gửi (old):</div>
+                                      <div className="font-medium text-stone-700 break-words">{oldVal || <em className="text-stone-400">(Trống)</em>}</div>
+                                      {isConflict && (
+                                        <div className="mt-1 pt-1 border-t border-amber-300">
+                                          <div className="text-[10px] font-bold text-amber-900">Giá trị HIỆN TẠI trên hệ thống:</div>
+                                          <div className="font-bold text-amber-950 break-words">{currentVal || <em className="text-stone-400">(Trống)</em>}</div>
+                                        </div>
+                                      )}
                                     </div>
-                                    <div className="font-bold text-emerald-950 break-words">
-                                      {newVal || <em className="text-stone-400">(Xóa trống)</em>}
+                                    <div className="bg-emerald-50/70 p-2 rounded border border-emerald-200">
+                                      <div className="text-[10px] text-emerald-800 font-semibold">Giá trị đề xuất mới (new):</div>
+                                      <div className="font-bold text-emerald-950 break-words">{newVal || <em className="text-stone-400">(Xóa trống)</em>}</div>
                                     </div>
                                   </div>
-                                </div>
+                                )}
 
                                 {/* Conflict Resolution Radio Choice */}
                                 {isConflict && (
