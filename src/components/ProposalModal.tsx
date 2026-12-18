@@ -266,6 +266,9 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
 
     if (mode === 'add_child' || mode === 'add_spouse') {
       changes._action = { old: '', new: 'CREATE_MEMBER' };
+      // Lưu hồ sơ gốc đã chọn khi lập đề xuất thêm con/vợ để thông báo
+      // sau này mở đúng nhánh gốc, không trỏ vào mã người mới chưa được duyệt.
+      changes._related_member_id = { old: '', new: activeMember.id };
       for (const col of CSV_COLUMNS) {
         if (col === 'chua_xac_minh' || col === 'id_me') continue;
         if (isContactField(col) && !showsContactInfo(draft as { trang_thai?: string })) continue;
