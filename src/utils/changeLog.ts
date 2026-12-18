@@ -123,6 +123,13 @@ export function changeSourceLabel(source: string): string {
     'xoa-anh-admin-da-duyet': 'ĐÃ XÁC NHẬN XÓA THÀNH CÔNG (ADMIN DUYỆT ĐỀ XUẤT)',
     'xoa-anh-admin-tu-choi': 'KHÔNG DUYỆT – GIỮ LẠI ẢNH',
     'xoa-anh-admin-tu-xoa': 'ADMIN TỰ XÓA TRỰC TIẾP',
+    'avatar-member': 'THÀNH VIÊN ĐỔI ẢNH ĐẠI DIỆN',
+    'avatar-admin': 'ADMIN ĐỔI ẢNH ĐẠI DIỆN',
+    'thay-mo-member': 'THÀNH VIÊN THAY ẢNH MỘ',
+    'thay-mo-admin': 'ADMIN THAY ẢNH MỘ',
+    'photo-add-admin': 'ADMIN THÊM ẢNH TƯ LIỆU',
+    'photo-caption-admin': 'ADMIN SỬA CHÚ THÍCH ẢNH',
+    'photo-delete-admin': 'ADMIN XÓA ẢNH TƯ LIỆU',
   };
   return mediaDeleteLabels[source] ?? CHANGE_SOURCE_LABELS[source as ChangeSource] ?? source;
 }
@@ -131,6 +138,9 @@ export function changeSourceLabel(source: string): string {
 export function formatChangeValue(field: string, value: string | null | undefined): string {
   if (field === 'chua_xac_minh') {
     return value === '1' || value === 'true' ? 'Có (chưa xác minh)' : 'Không';
+  }
+  if (['avatar_url', 'photo_url', 'anh_mo', 'mo_url', 'grave_photo_url', 'audio_url'].includes(field)) {
+    return value == null || String(value).trim() === '' ? '(không có ảnh)' : '(đã có ảnh)';
   }
   if (field === 'xac_nhan') {
     const labels: Record<string, string> = {
