@@ -42,16 +42,27 @@ function fieldLabel(field: string): string {
   return mediaLabels[field] ?? FIELD_LABELS[field as CsvColumnKey] ?? field;
 }
 
+function mediaActionLabel(change: MemberChange): string | null {
+  const field = change.field;
+  const label = fieldLabel(field);
+  if (!/(avatar_url|anh_mo|mo_url|grave_photo_url|photo_url|audio_url)/i.test(field)) return null;
+  const empty = (value: unknown) => value == null || String(value).trim() === '' || String(value).trim() === '(trống)';
+  if (empty(change.old_value) && !empty(change.new_value)) return `Thêm ${label.toLowerCase()}`;
+  if (!empty(change.old_value) && empty(change.new_value)) return `Xóa ${label.toLowerCase()}`;
+  if (!empty(change.old_value) && !empty(change.new_value)) return `Đổi ${label.toLowerCase()}`;
+  return null;
+}
+
 const ChangeRow: React.FC<{
   change: MemberChange;
   memberName?: string;
   canRestore?: boolean;
   restoring?: boolean;
   onRestore?: (change: MemberChange) => void;
-}> = ({ change, memberName, canRestore, restoring, onRestore }) => (
+}> = ({ change, memberName, onMemberClick, canRestore, restoring, onRestore }) => (
   <div className="rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs space-y-1">
     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      <span className="font-bold text-stone-900">{fieldLabel(change.field)}</span>
+      <span className="font-bold text-stone-900">{mediaActionLabel(change) ?? fieldLabel(change.field)}</span>
       <span className="text-stone-500">{formatChangeTime(change.created_at)}</span>
       <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">
         {changeSourceLabel(change.source)}
@@ -59,7 +70,12 @@ const ChangeRow: React.FC<{
     </div>
     {memberName && (
       <div className="rounded-md bg-red-50 px-2 py-1 text-red-900 break-words">
-        Người có thay đổi: <strong>{memberName}</strong>
+        Người có thay đổi:{' '}
+        <button type="button" onClick={onMemberClick} disabled={!onMemberClick}
+          className="font-bold underline underline-offset-2 hover:text-red-700 disabled:no-underline disabled:cursor-default cursor-pointer"
+          title="Mở hồ sơ thành viên này">
+          {memberName}
+        </button>
       </div>
     )}
     <div className="break-words">
